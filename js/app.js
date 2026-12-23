@@ -52,7 +52,7 @@ const see = {
   down(p) { this.grab = p; }, move(p) { if (this.grab) { const d = p.y - this.grab.y; if (!this.way && d) this.way = Math.sign(d); this.pull(-(d * (this.way || 1)) / H * 5.2); this.grab = p; } }, up() { this.grab = null; },
   wheel(d) { this.pull(-clamp(d, -80, 80) * .004); }, key(k) { if (k === 'ArrowDown') this.pull(-.35); if (k === 'ArrowUp') this.pull(.35); },
   frame(dt) {
-    if (!this.pulled && !calm.matches && T % 3 < dt && T > 1) cam.lk.v = -2.6; const k = Math.exp(cam.lk.x); let x = this.x.x, line;
+    if (!this.pulled && !calm.matches && T % 3 < dt && T > 1 && T < 30) cam.lk.v = -2.6; const k = Math.exp(cam.lk.x); let x = this.x.x, line;
     if (this.walking) {
       if (this.caught > 0) { this.caught -= dt; if (this.caught <= 0) { this.walking = false; this.caught = 0; } }
       else {
@@ -138,7 +138,7 @@ const rescue = {
   start() { if (this.run && !this.run.over) return; if (this.run) this.reset(); const r = walk(this.L, this.placed()); this.run = { r, i: 0, t: 0, wait: .9, day: 0, over: false, why: '' }; show($('#run'), false); aim({ eye: tall ? 3.4 : 3, wide: tall ? 9.5 : 19, horizon: tall ? -.02 : -.24, k: this.L.k, z: 0 }); cam.reach = 40; },
   spend(n, lost) { for (let j = 0; j < n; j++) { const li = $('#days').children[this.run.day++]; if (li) li.className = lost ? 'lost' : 'gone'; } },
   frame(dt) {
-    const L = this.L, v = view(), run = this.run; if (L.tools.push && !this.touched && !run && !calm.matches && T % 2.4 < dt) this.offs[0].v = 5; this.offs.forEach(o => o.step(dt)); let y = 0, x = 0, rot = 0;
+    const L = this.L, v = view(), run = this.run; if (L.tools.push && !this.touched && !run && !calm.matches && T % 2.4 < dt && T - touched < 20) this.offs[0].v = 5; this.offs.forEach(o => o.step(dt)); let y = 0, x = 0, rot = 0;
     if (run) {
       const ev = run.r.log[run.i]; cam.lk.to = Math.log(ev.k);
       if (run.wait > 0) run.wait -= dt;
@@ -241,14 +241,15 @@ stage.addEventListener('wheel', e => { room.wheel?.(e.deltaY); }, { passive: tru
 const main = () => room === see ? ($('#go').hidden ? $('#pull') : $('#go')) : room === lens ? ($('#toRescue').hidden ? null : $('#toRescue')) : room === rescue ? [$('#next'), $('#run')].find(b => !b.hidden) : room === plaza ? $('#more') : null;
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const n = '12345'.indexOf(e.key); if (n >= 0) { location.hash = Object.keys(ROOMS)[n]; return; } if (room === plaza && '+=-'.includes(e.key)) { (e.key === '-' ? $('#less') : $('#more')).click(); return; } if (e.key === 'Enter' && !e.target.closest?.('a,button')) { main()?.click(); return; } if (e.target.closest?.('nav,#tray')) return; if (/^Arrow/.test(e.key) && room.key) { e.preventDefault(); room.key(e.key); } });
 
+let touched = 0; for (const n of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'hashchange']) addEventListener(n, () => { touched = T; }, { passive: true }); // after 20 quiet seconds the clouds stop too
 function tick(dt, draw = true) {
   T += dt; for (const k of ['x', 'eye', 'z', 'lk', 'wide', 'horizon']) if (!(k === 'z' && room === see)) cam[k].step(dt);
-  markup = ''; tagN = 0; R.begin(); room.frame(dt); if (draw) R.draw(view(), { time: T, week: room === plaza ? 0 : 7 }); if (marks.innerHTML !== markup) marks.innerHTML = markup; for (let i = tagN; i < tagPool.length; i++) tagPool[i].hidden = true;
+  markup = ''; tagN = 0; R.begin(); room.frame(dt); if (draw) R.draw(view(), { time: T, week: room === plaza ? 0 : 7, rest: calm.matches || T - touched > 20 }); if (marks.innerHTML !== markup) marks.innerHTML = markup; for (let i = tagN; i < tagPool.length; i++) tagPool[i].hidden = true;
 }
 function sorry() { const p = document.createElement('p'); p.id = 'sorry'; p.innerHTML = 'This browser can’t draw in 3D. Try another one, or <a href="how.html">see how it works in pictures</a>.'; document.body.append(p); document.body.classList.add('ready'); }
 try {
   R = new Renderer(stage); build(R); size(); route(true); plaza.load(); $('#retry').onclick = () => plaza.load(); document.body.classList.add('ready');
-  if (new URLSearchParams(location.search).has('step')) window.lab = { tick, rescue, plaza, see, lens, cam, view, project, get W() { return W; }, get H() { return H; } }; // for tests: move time by hand
+  if (new URLSearchParams(location.search).has('step')) window.lab = { R, tick, rescue, plaza, see, lens, cam, view, project, get W() { return W; }, get H() { return H; } }; // for tests: move time by hand
   else { let last = performance.now(); const loop = now => { const ms = now - last; last = now; if (!document.hidden) { tick(Math.min(.05, ms / 1000)); if (ms > 34 && ms < 200) slow++; else slow = Math.max(0, slow - .5); if (slow > 45 && scale > .5) { scale *= .75; slow = 0; size(); } } requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
   stage.addEventListener('webglcontextlost', e => { e.preventDefault(); }); stage.addEventListener('webglcontextrestored', () => location.reload());
 } catch (e) { console.error(e); sorry(); }

@@ -105,7 +105,9 @@ export class Renderer {
   begin() { for (const k in this.lists) this.lists[k].n = 0; }
   add(name, x, y, z, sx, sy = sx, sz = sx, rot = 0, r = 1, g = 1, b = 1) {
     const l = this.lists[name]; if ((l.n + 1) * STRIDE > l.a.length) { const a = new Float32Array(l.a.length * 2); a.set(l.a); l.a = a; }
-    const o = l.n++ * STRIDE, a = l.a; a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = sx; a[o + 4] = sy; a[o + 5] = sz; a[o + 6] = rot; a[o + 7] = r; a[o + 8] = g; a[o + 9] = b;
+    const o = l.n++ * STRIDE, a = l.a, d = Math.abs, e = 1e-4;
+    if (d(a[o] - x) < e && d(a[o + 1] - y) < e && d(a[o + 2] - z) < e && d(a[o + 3] - sx) < e && d(a[o + 4] - sy) < e && d(a[o + 5] - sz) < e && d(a[o + 6] - rot) < e && d(a[o + 7] - r) < e && d(a[o + 8] - g) < e && d(a[o + 9] - b) < e) return; // it hasn't moved
+    l.moved = true; a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = sx; a[o + 4] = sy; a[o + 5] = sz; a[o + 6] = rot; a[o + 7] = r; a[o + 8] = g; a[o + 9] = b;
   }
   sunMatrix(cx, z0, z1, half, dir) { // orthographic view from the sun over the part of the piazza in use
     const cz = (z0 + z1) / 2, f = dir.map(v => -v), up = [0, 1, 0], n = v => { const l = Math.hypot(...v); return v.map(q => q / l); }, X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -113,16 +115,21 @@ export class Renderer {
     let hx = 0, hy = 0, hz = 0; for (const x of [-half, half]) for (const y of [0, 15]) for (const z of [z0 - cz, z1 - cz]) { const p = [x, y, z]; hx = Math.max(hx, Math.abs(dot(p, r))); hy = Math.max(hy, Math.abs(dot(p, u))); hz = Math.max(hz, Math.abs(dot(p, f))); }
     return new Float32Array([r[0] / hx, u[0] / hy, f[0] / hz, 0, r[1] / hx, u[1] / hy, f[1] / hz, 0, r[2] / hx, u[2] / hy, f[2] / hz, 0, -dot(c, r) / hx, -dot(c, u) / hy, -dot(c, f) / hz, 1]);
   }
-  draw(cam, { week = 7, time = 0, dark = 0 } = {}) {
-    const gl = this.gl, { width: W, height: H } = this.canvas, L = cam.light;
-    for (const k in this.lists) { const l = this.lists[k], m = this.meshes[k]; if (!l.n) continue; gl.bindBuffer(gl.ARRAY_BUFFER, m.ib); const need = l.n * STRIDE; if (m.size < l.a.length) { gl.bufferData(gl.ARRAY_BUFFER, l.a, gl.DYNAMIC_DRAW); m.size = l.a.length; } else gl.bufferSubData(gl.ARRAY_BUFFER, 0, l.a, 0, need); }
+  // Paints only when something moved. A still street costs a slow cloud tick, and nothing at all once `rest` is set.
+  draw(cam, { week = 7, time = 0, dark = 0, rest = false } = {}) {
+    const gl = this.gl, { width: W, height: H } = this.canvas, L = cam.light, was = this.last;
+    let moved = !was; for (const k in this.lists) { const l = this.lists[k]; if (l.moved || l.n !== l.shown) moved = true; }
+    const now = [cam.x, cam.z, cam.half ?? 15, cam.reach ?? 46, cam.back ?? 7, cam.eye, cam.k * 50, cam.wide, cam.horizon, W, H, week, dark], off = (i, j) => !was || now.slice(i, j).some((v, q) => Math.abs(v - was.now[i + q]) > 1e-4);
+    const shade = moved || off(0, 5); if (!shade && !off(5) && (rest || Math.abs(time - was.time) < .09)) return false;
+    this.last = { now: shade || off(5) ? now : was.now, time };
+    for (const k in this.lists) { const l = this.lists[k], m = this.meshes[k]; if (!l.n || !l.moved) { l.shown = l.n; continue; } l.moved = false; l.shown = l.n; gl.bindBuffer(gl.ARRAY_BUFFER, m.ib); const need = l.n * STRIDE; if (m.size < l.a.length) { gl.bufferData(gl.ARRAY_BUFFER, l.a, gl.DYNAMIC_DRAW); m.size = l.a.length; } else gl.bufferSubData(gl.ARRAY_BUFFER, 0, l.a, 0, need); }
     const sun = this.sunMatrix(cam.x, cam.z - (cam.back ?? 7), cam.z + (cam.reach ?? 46), cam.half ?? 15, L);
     const all = skip => { for (const k in this.lists) if (this.lists[k].n && k !== skip) { gl.bindVertexArray(this.meshes[k].vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.meshes[k].count, this.lists[k].n); } };
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(this.depth.p); gl.uniformMatrix4fv(this.depth.u.uSun, false, sun); all('floor');
+    if (shade) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(this.depth.p); gl.uniformMatrix4fv(this.depth.u.uSun, false, sun); all('floor'); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const u = this.lit.u; gl.useProgram(this.lit.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.map); gl.uniform1i(u.uMap, 0); gl.uniformMatrix4fv(u.uSun, false, sun);
     gl.uniform4f(u.uCam, cam.x, cam.eye, cam.z, cam.k); gl.uniform4f(u.uLens, 2 / cam.wide, 2 / cam.wide * W / H, cam.horizon, 260); gl.uniform3fv(u.uLight, L); gl.uniform1f(u.uWeek, week); gl.uniform1f(u.uDark, dark); all();
-    gl.useProgram(this.sky.p); gl.uniform1f(this.sky.u.uH, cam.horizon); gl.uniform1f(this.sky.u.uT, time); gl.uniform1f(this.sky.u.uAsp, W / H); gl.uniform1f(this.sky.u.uDark, dark); gl.depthFunc(gl.LEQUAL); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthFunc(gl.LESS); gl.bindVertexArray(null);
+    gl.useProgram(this.sky.p); gl.uniform1f(this.sky.u.uH, cam.horizon); gl.uniform1f(this.sky.u.uT, time); gl.uniform1f(this.sky.u.uAsp, W / H); gl.uniform1f(this.sky.u.uDark, dark); gl.depthFunc(gl.LEQUAL); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthFunc(gl.LESS); gl.bindVertexArray(null); return true;
   }
 }
 // World point to screen pixels, and screen pixels back to a spot on the ground.
