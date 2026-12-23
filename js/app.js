@@ -44,7 +44,7 @@ const see = {
   enter() { this.x.set(0); this.walking = false; this.caught = 0; aim({ x: 0, eye: tall ? 2.7 : 2.3, z: 0, wide: tall ? 10.5 : 23, horizon: tall ? -.30 : -.52, k: Math.exp(this.lk) }); cam.half = 15; cam.reach = 46; cam.back = 7; this.buttons(); },
   buttons() { const on = this.pulled > 1.2; show($('#go'), on); show($('#toLens'), on); show($('#pull'), !on); },
   pull(d) { this.pulled += Math.abs(d); this.lk = clamp(this.lk + d, Math.log(.012), Math.log(1.6)); cam.lk.to = this.lk; if (this.pulled > .8 && !this.caught) text($('#seeLine'), 'It never moved. ' + (this.lk < Math.log(.25) ? 'You got more patient.' : 'You got less patient.')); this.buttons(); },
-  down(p) { this.grab = p; }, move(p) { if (this.grab) { this.pull(-(p.y - this.grab.y) / H * 5.2); this.grab = p; } }, up() { this.grab = null; },
+  down(p) { this.grab = p; }, move(p) { if (this.grab) { const d = p.y - this.grab.y; if (!this.way && d) this.way = Math.sign(d); this.pull(-(d * (this.way || 1)) / H * 5.2); this.grab = p; } }, up() { this.grab = null; },
   wheel(d) { this.pull(-clamp(d, -80, 80) * .004); }, key(k) { if (k === 'ArrowDown') this.pull(-.35); if (k === 'ArrowUp') this.pull(.35); },
   frame(dt) {
     if (!this.pulled && !calm.matches && T % 3 < dt && T > 1) cam.lk.v = -2.6; const k = Math.exp(cam.lk.x); let x = this.x.x, line;
@@ -111,7 +111,7 @@ const rescue = {
   plan() { const n = this.L.length; aim({ x: 0, eye: tall ? 14 : 10.5, z: -1.6, wide: tall ? 15 : 30, horizon: tall ? .50 : .56, k: tall ? .055 : .07 }); if (tall) cam.eye.to = 15 + (n - 14) * .3; cam.half = 13; cam.reach = 38; cam.back = 6; },
   tray() {
     const have = Object.entries(this.L.tools); $('#tray').innerHTML = have.map(([k]) => `<button class="tool ${this.tools.filter(t => t.kind === k).length >= this.L.tools[k] ? 'used' : ''}" data-kind="${k}" aria-label="${NAMES[k]}. Press Enter to place, then arrow keys to move"><svg viewBox="0 0 42 46">${ICON[k]}</svg>${NAMES[k]}</button>`).join('');
-    for (const b of $('#tray').children) { const kind = b.dataset.kind; b.onpointerdown = e => { if (this.run) this.reset(); if (kind === 'push') { text($('#hint'), 'Drag the stall itself.'); return; } e.preventDefault(); b.focus(); b.setPointerCapture?.(e.pointerId); let t = this.tools.filter(q => q.kind === kind); t = t.length >= this.L.tools[kind] ? t[0] : (this.tools.push({ kind, at: -1 }), this.tools.at(-1)); this.drag = { t, el: b }; this.follow(e.clientX, e.clientY - (e.pointerType === 'touch' ? 46 : 0)); }; b.onpointermove = e => { if (this.drag) this.follow(e.clientX, e.clientY - (e.pointerType === 'touch' ? 46 : 0)); }; b.onpointerup = b.onpointercancel = () => this.drop(); b.onkeydown = e => this.keys(e, kind); }
+    for (const b of $('#tray').children) { const kind = b.dataset.kind; b.onpointerdown = e => { if (this.run) this.reset(); if (kind === 'push') { text($('#hint'), 'Drag the stall itself.'); return; } e.preventDefault(); b.focus(); b.setPointerCapture?.(e.pointerId); let t = this.tools.filter(q => q.kind === kind); t = t.length >= this.L.tools[kind] ? t[0] : (this.tools.push({ kind, at: -1 }), this.tools.at(-1)); this.drag = { t, el: b }; this.follow(e.clientX, e.clientY - (e.pointerType === 'touch' ? 46 : 0)); }; b.onpointermove = e => { if (this.drag) this.follow(e.clientX, e.clientY - (e.pointerType === 'touch' ? 46 : 0)); }; b.onpointerup = e => { if (this.drag?.t) this.follow(e.clientX, e.clientY - (e.pointerType === 'touch' ? 46 : 0)); this.drop(); }; b.onpointercancel = () => this.drop(); b.onkeydown = e => this.keys(e, kind); }
   },
   keys(e, kind) {
     const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (!d && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); if (this.run) this.reset();
@@ -209,8 +209,10 @@ addEventListener('hashchange', route);
 function size() { const d = Math.min(devicePixelRatio || 1, 2) * scale; const w = innerWidth, h = innerHeight, was = tall; W = w; H = h; stage.width = Math.max(1, Math.round(w * d)); stage.height = Math.max(1, Math.round(h * d)); marks.setAttribute('viewBox', `0 0 ${w} ${h}`); tall = w / h < .8; if (room && was !== tall && !rescue.run) room.enter(); }
 let scale = 1, slow = 0; addEventListener('resize', size);
 const at = e => ({ x: e.clientX, y: e.clientY });
-stage.addEventListener('pointerdown', e => { stage.setPointerCapture?.(e.pointerId); room.down?.(at(e)); }); stage.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') room.move?.(at(e)); });
-for (const n of ['pointerup', 'pointercancel']) stage.addEventListener(n, () => room.up?.()); stage.addEventListener('wheel', e => { room.wheel?.(e.deltaY); }, { passive: true });
+let held = false; stage.addEventListener('pointerdown', e => { held = true; stage.setPointerCapture?.(e.pointerId); room.down?.(at(e)); }); stage.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') room.move?.(at(e)); });
+// a fast flick may only report where it ended, so the release counts as a move too
+for (const n of ['pointerup', 'pointercancel']) stage.addEventListener(n, e => { if (n === 'pointerup' && held) room.move?.(at(e)); held = false; room.up?.(); });
+stage.addEventListener('wheel', e => { room.wheel?.(e.deltaY); }, { passive: true });
 addEventListener('keydown', e => { if (e.target.closest?.('details,nav,#tray')) return; if (/^Arrow/.test(e.key) && room.key) { e.preventDefault(); room.key(e.key); } });
 
 function tick(dt, draw = true) {
