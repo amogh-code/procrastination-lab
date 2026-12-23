@@ -8,6 +8,8 @@ A 3D piazza where you can see why people put things off. The tower is the thing 
 
 Built by Amogh Sai Krishnan. [All my cool projects](https://amogh-code.github.io/)
 
+The start page is `index.html`, the piazza is `play.html`, and `how.html` shows the method, the sources and what isn't proven.
+
 ## The idea
 
 A reward `H` that is `D` days away feels like `H / (1 + kD)`. A camera standing `1/k` days behind you sees exactly that height. So one number, `k`, is both your impatience and the lens.
@@ -21,7 +23,7 @@ A reward `H` that is `D` days away feels like `H / (1 + kD)`. A camera standing 
 | Lens test on 300 made-up people | typical miss 1.37 times, correlation 0.95 |
 | Eight rescues | each fails with no tools, can be solved, and needs every tool |
 
-A steady-rate (exponential) curve does as well as the hyperbolic one on this data, so the data doesn't settle the shape.
+A steady-rate (exponential) curve does as well as the hyperbolic one on this data, so the data doesn't settle the shape. Nobody has tested the lens on real people, or whether any of this makes them procrastinate less.
 
 ## Run it
 

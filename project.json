@@ -28,14 +28,15 @@
     "The tower is the thing you want. The market stalls are the distractions. Your impatience is the camera lens."
   ],
   "use": [
-    "Pull the tower closer, then walk towards it.",
+    "Press Start, then pull the tower closer.",
     "Answer ten quick choices to find your own lens.",
-    "Rescue eight people from the stalls.",
-    "Give a thousand people more deadlines and watch the rush melt."
+    "Rescue eight people from the market stalls.",
+    "Give a thousand people more deadlines and watch the rush melt.",
+    "Save a picture of your own lens."
   ],
   "built": [
     "The drawing engine is written from scratch. Its camera uses the same formula as impatience, so nothing about the view is faked.",
-    "The lens test picks each question to learn the most. On 300 made-up people with known answers, its typical miss was 1.37 times.",
+    "The lens test picks each question to learn the most. On 300 made-up people with known answers, it typically missed by 1.4 times.",
     "The crowd was tuned on 2,373 real assignments and tested on 3,287 from other courses. Its day-by-day pattern overlapped the real one by 86%.",
     "A solver checks that every rescue fails with no tools, can be solved, and needs every tool."
   ],
@@ -77,6 +78,7 @@
   ],
   "limits": [
     "The lens test uses pretend money, so your result is a sketch and not a diagnosis.",
+    "Nobody has tested whether it makes people procrastinate less.",
     "A steady-rate curve fits the real hand-ins just as well, so the exact shape of impatience isn't settled.",
     "How strong each rescue tool is was our choice, made to show the idea.",
     "The several-deadlines result comes from the model. No real data here tests it.",
@@ -86,5 +88,6 @@
     "Later looks small, the way far things do.",
     "About half of real student assignments arrive on the last two days.",
     "Lock the biscuits away before you’re hungry."
-  ]
+  ],
+  "play": "play.html"
 }

@@ -2,86 +2,58 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>if (/^#(see|lens|rescue|crowd|end)$/.test(location.hash) || location.search) location.replace('play.html' + location.search + location.hash)</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Procrastination Lab</title>
-<meta name="description" content="Pull a tower closer and see why you put things off. A playable piazza where impatience is a camera lens.">
-<meta property="og:title" content="Procrastination Lab"><meta property="og:description" content="Pull the tower closer. A playable piazza where impatience is a camera lens.">
+<title>Procrastination Lab. See why you put things off</title>
+<meta name="description" content="Procrastination is putting something off even though you know you’ll pay for it later. Walk into a 3D piazza and see why.">
+<meta property="og:title" content="Procrastination Lab"><meta property="og:description" content="You’re not lazy. Later just looks small from here. Walk into a 3D piazza and see why.">
 <meta property="og:image" content="https://amogh-code.github.io/procrastination-lab/pictures/pull.jpg"><meta property="og:url" content="https://amogh-code.github.io/procrastination-lab/"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#2c5597">
+<meta name="theme-color" content="#1f4b9a">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/forum-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pages.css">
+<link rel="prefetch" href="play.html"><link rel="prefetch" href="js/app.js"><link rel="prefetch" href="js/gl.js"><link rel="prefetch" href="js/shapes.js"><link rel="prefetch" href="js/model.js"><link rel="prefetch" href="js/levels.js"><link rel="prefetch" href="style.css">
 </head>
-<body data-room="see">
-<canvas id="stage" data-busy aria-hidden="true"></canvas>
-<svg id="marks" aria-hidden="true"></svg>
-<div id="tags" aria-hidden="true"></div>
-
-<nav aria-label="Rooms">
-  <a href="#see">Pull</a><a href="#lens">Lens</a><a href="#rescue">Rescue</a><a href="#crowd">Crowd</a><a href="#end">End</a>
-</nav>
-
+<body class="start">
+<header class="hero">
+  <div class="words">
+    <h1>Procrastination Lab</h1>
+    <p class="line">Procrastination is putting something off even though you know you’ll pay for it later.</p>
+  </div>
+  <div class="deal">
+    <p class="take"><b>Our take</b> “Try harder” misses the point. Later just looks small from here.</p>
+    <p class="gain"><b>You leave with</b> your own lens, and one trick to steal.</p>
+  </div>
+  <div class="go">
+    <a class="btn" href="play.html" data-go data-touch>Start</a>
+    <small class="mouse">or press <kbd>Enter</kbd></small>
+    <a class="skip" href="play.html" data-go hidden>Welcome back. Skip to where you were</a>
+  </div>
+  <ol class="loggia">
+    <li><a href="play.html#see" data-go><span class="arch"><video muted loop playsinline preload="none" poster="start/pull.webp" src="start/pull.mp4" aria-hidden="true" tabindex="-1"></video></span><span class="sign">Pull the tower closer</span></a></li>
+    <li><a href="play.html#lens" data-go><span class="arch"><video muted loop playsinline preload="none" poster="start/lens.webp" src="start/lens.mp4" aria-hidden="true" tabindex="-1"></video></span><span class="sign">Find your own lens</span></a></li>
+    <li><a href="play.html#rescue" data-go><span class="arch"><video muted loop playsinline preload="none" poster="start/rescue.webp" src="start/rescue.mp4" aria-hidden="true" tabindex="-1"></video></span><span class="sign">Rescue eight people</span></a></li>
+  </ol>
+</header>
 <main>
-  <section id="r-see">
-    <h1>Pull the tower closer.</h1>
-    <p class="line" id="seeLine" aria-live="polite"></p>
-    <div class="dock"><button id="pull" class="quiet" data-touch aria-label="Pull the tower closer (up and down arrow keys work too)">Pull</button><button id="go" data-touch hidden>Walk</button><a class="btn" href="#lens" id="toLens" data-touch hidden>Find your own lens</a></div>
+  <section class="guess">
+    <h2>100 real assignments. How many arrive in the last two days?</h2>
+    <div class="people" id="people" aria-hidden="true"></div>
+    <div class="slide"><input type="range" id="mine" min="0" max="100" value="20" aria-label="Your guess, out of 100"><output id="says" for="mine">20</output><button id="tell" class="btn" data-touch>See the answer</button></div>
+    <p class="told" id="told" aria-live="polite"></p>
   </section>
-
-  <section id="r-lens">
-    <h2 id="lensHead">Which would you take?</h2>
-    <p class="line" id="lensLine" aria-live="polite"></p>
-    <div class="pair" id="pair"><button id="soon" data-touch></button><button id="later" data-touch></button></div>
-    <ol class="tiles" id="lensTiles" aria-hidden="true"></ol>
-    <div id="scale" hidden><div class="rail"><i class="fuzz"></i><i class="me"></i><span class="lo">almost nothing</span><span class="hi">full height</span></div></div>
-    <div class="dock"><button id="again" class="quiet" data-touch hidden>Again</button><a class="btn" href="#rescue" id="toRescue" data-touch hidden>Rescue someone</a></div>
-  </section>
-
-  <section id="r-rescue">
-    <h2 id="who"></h2>
-    <p class="line" id="hint" aria-live="polite"></p>
-    <ol class="tiles" id="days" aria-label="Days left"></ol>
-    <div class="dock"><div id="tray"></div><button id="run" data-touch>Go</button><button id="next" data-touch hidden>Next</button></div>
-    <div id="levels" aria-label="Levels"></div>
-  </section>
-
-  <section id="r-crowd">
-    <h2 id="crowdHead">A thousand people. One deadline.</h2>
-    <p class="line" id="crowdLine" aria-live="polite"></p>
-    <p class="big"><b id="peak">0</b><span>on the busiest day</span></p>
-    <div class="dock"><button id="less" class="quiet" data-touch aria-label="One deadline fewer">−</button><button id="more" class="quiet" data-touch >+ Deadline</button><button id="play" data-touch>Again</button><a class="btn" href="#end" data-touch id="toEnd">What it means</a></div>
-  </section>
-
-  <section id="r-end">
-    <div class="sheet">
-      <now-you-know>
-        <p>Later looks small, the way far things do.</p>
-        <p>About half of real student assignments arrive on the last two days.</p>
-        <p>Lock the biscuits away before you’re hungry.</p>
-      </now-you-know>
-      <details><summary>How it works</summary>
-        <p>A reward H that is D days away feels like H ÷ (1 + kD). That is exactly how tall it looks to a camera standing 1/k days behind you. So k, your impatience, is the lens.</p>
-        <p>The lens test asks ten questions and picks each one to learn the most. On 300 made-up people it lands within about 1.4 times the true k. People really do differ: in a study of 84 students, money a month away lost anywhere from 1% to 88% of its value.</p>
-        <p>The crowd was tuned on 2,373 real assignments from four Open University courses, then tested on 3,287 from three other courses. Its day-by-day pattern overlapped the real one by 86%.</p>
-      </details>
-      <details><summary>What it can’t do</summary>
-        <p>The lens test uses pretend money, so treat your result as a sketch. It isn’t a diagnosis.</p>
-        <p>A curve that shrinks at a steady rate fits the real hand-ins just as well. The shrinking is solid; its exact shape isn’t settled.</p>
-        <p>In Rescue, each tool’s strength is our choice, made to show the idea. Steps borrows from a real finding: interrupted tasks get picked up again about two times in three. In the crowd, more deadlines flatten the rush but don’t cut lateness. A 2025 rerun of a famous study also found no clear gain from extra deadlines.</p>
-      </details>
-      <details><summary>Sources</summary>
-        <ul>
-          <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11199680">Zhang and Ma, 2024. Discounting and real-world procrastination</a></li>
-          <li><a href="https://doi.org/10.1038/sdata.2017.171">Kuzilek, Hlosta and Zdrahal, 2017. Open University Learning Analytics Dataset (CC BY 4.0)</a></li>
-          <li><a href="https://bpb-us-e1.wpmucdn.com/wp.nyu.edu/dist/c/16384/files/2025/09/Ariely_Replication-1.pdf">Hyndman and Bisin, 2025. Do deadlines help? A replication</a></li>
-          <li><a href="https://ideas.repec.org/a/pal/palcom/v12y2025i1d10.1057_s41599-025-05000-w.html">Ghibellini and Meier, 2025. Started tasks tend to get resumed</a></li>
-          <li><a href="https://github.com/amogh-code/procrastination-lab">The code</a></li>
-        </ul>
-      </details>
+  <section class="know">
+    <h2>Good to know</h2>
+    <div class="three">
+      <div><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M22 8h28l12 12v52H22z" fill="#fff" stroke="#1b2136" stroke-width="3"/><path d="M50 8v12h12" fill="none" stroke="#1b2136" stroke-width="3"/><path d="M30 48l8 8 16-20" fill="none" stroke="#2f6a5d" stroke-width="6"/></svg><h3>The deadlines are real</h3><p>5,660 student hand-ins tuned and tested our crowd.</p></div>
+      <div><svg viewBox="0 0 80 80" aria-hidden="true"><ellipse cx="40" cy="58" rx="24" ry="9" fill="#edba45" stroke="#1b2136" stroke-width="3"/><ellipse cx="40" cy="46" rx="24" ry="9" fill="#edba45" stroke="#1b2136" stroke-width="3"/><ellipse cx="40" cy="34" rx="24" ry="9" fill="#edba45" stroke="#1b2136" stroke-width="3" stroke-dasharray="5 4"/></svg><h3>Your lens is a sketch</h3><p>The money is pretend. It isn’t a diagnosis.</p></div>
+      <div><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M26 34V24a14 14 0 0 1 28 0v10" fill="none" stroke="#1b2136" stroke-width="6"/><path d="M16 34h48v34H16z" fill="#a8243a" stroke="#1b2136" stroke-width="3"/><circle cx="40" cy="50" r="6" fill="#f1ece6"/></svg><h3>It stays with you</h3><p>Your answers never leave this browser.</p></div>
     </div>
+    <p class="last"><a class="btn" href="play.html" data-go data-touch>Start</a><span>No sign-up. Phone or laptop.</span></p>
+    <a class="how" href="how.html">How it works, and what it can’t tell you</a>
   </section>
 </main>
-<script type="module" src="js/app.js"></script>
+<script src="start.js" defer></script>
 <script src="https://amogh-code.github.io/signature.js" defer></script>
 </body>
 </html>

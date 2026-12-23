@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The piazza. Procrastination Lab</title>
+<meta name="description" content="Pull a tower closer and see why you put things off. A playable piazza where impatience is a camera lens.">
+<link rel="canonical" href="https://amogh-code.github.io/procrastination-lab/">
+<meta name="theme-color" content="#2c5597">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/forum-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/gl.js">
+<link rel="modulepreload" href="js/shapes.js">
+<link rel="modulepreload" href="js/model.js">
+<link rel="modulepreload" href="js/levels.js">
+</head>
+<body data-room="see">
+<canvas id="stage" data-busy aria-hidden="true"></canvas>
+<svg id="marks" aria-hidden="true"></svg>
+<div id="tags" aria-hidden="true"></div>
+
+<div id="wait" role="status"><i></i><i></i><i></i><i></i><i></i><span>Laying the tiles</span></div>
+<button id="sound" class="quiet" aria-pressed="false" aria-label="Turn sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l6 5V4L8 9z"/><path class="wave" d="M17 8.500a5 5 0 0 1 0 7M19.500 6a9 9 0 0 1 0 12"/><path class="cut" d="M17 9.500l5 5m0-5l-5 5"/></svg></button>
+<nav aria-label="Rooms">
+  <a href="#see">Pull</a><a href="#lens">Lens</a><a href="#rescue">Rescue</a><a href="#crowd">Crowd</a><a href="#end">End</a>
+</nav>
+
+<main>
+  <section id="r-see">
+    <h1>Pull the tower closer.</h1>
+    <p class="line" id="seeLine" aria-live="polite"></p>
+    <div class="dock"><button id="pull" class="quiet" data-key="↓" data-touch aria-label="Pull the tower closer (up and down arrow keys work too)">Pull</button><button id="go" data-key="Enter" data-touch hidden>Walk</button><a class="btn" href="#lens" id="toLens" data-touch hidden>Find your own lens</a></div>
+  </section>
+
+  <section id="r-lens">
+    <h2 id="lensHead">Which would you take?</h2>
+    <p class="line" id="lensLine" aria-live="polite"></p>
+    <div class="pair" id="pair"><button id="soon" data-key="←" data-touch></button><button id="later" data-key="→" data-touch></button></div>
+    <ol class="tiles" id="lensTiles" aria-hidden="true"></ol>
+    <div id="scale" hidden><div class="rail"><i class="fuzz"></i><i class="me"></i><span class="lo">almost nothing</span><span class="hi">full height</span></div></div>
+    <div class="dock"><button id="again" class="quiet" data-touch hidden>Again</button><a class="btn" href="#rescue" id="toRescue" data-touch hidden>Rescue someone</a></div>
+  </section>
+
+  <section id="r-rescue">
+    <h2 id="who"></h2>
+    <p class="line" id="hint" aria-live="polite"></p>
+    <ol class="tiles" id="days" aria-label="Days left"></ol>
+    <div class="dock"><div id="tray"></div><button id="run" data-key="Enter" data-touch>Go</button><button id="next" data-key="Enter" data-touch hidden>Next</button></div>
+    <div id="levels" aria-label="Levels"></div>
+  </section>
+
+  <section id="r-crowd">
+    <h2 id="crowdHead">A thousand people. One deadline.</h2>
+    <p class="line" id="crowdLine" aria-live="polite"></p>
+    <p class="big"><b id="peak">0</b><span>on the busiest day</span></p>
+    <div class="dock"><button id="retry" data-touch hidden>Try again</button><button id="less" class="quiet" data-touch aria-label="One deadline fewer">−</button><button id="more" data-key="+" class="quiet" data-touch >+ Deadline</button><button id="play" data-touch>Again</button><a class="btn" href="#end" data-touch id="toEnd">What it means</a></div>
+  </section>
+
+  <section id="r-end">
+    <div class="sheet">
+      <now-you-know>
+        <p>Later looks small, the way far things do.</p>
+        <p>About half of real student assignments arrive on the last two days.</p>
+        <p>Lock the biscuits away before you’re hungry.</p>
+      </now-you-know>
+      <div class="yours" id="mine" hidden><b id="myPct">50%</b><span>is how tall next month looks to you.</span><button id="save" data-touch>Save my lens</button></div>
+      <div class="yours" id="noLens"><span>You haven’t found your own lens yet.</span><a class="btn" href="#lens" data-touch>Find it</a></div>
+      <p class="ways"><a href="how.html">How it works</a><a href="#see">Play again</a></p>
+    </div>
+  </section>
+</main>
+<script>
+  // If the piazza can't be set up, say so and offer another go
+  (function () {
+    function lost() { var w = document.getElementById('wait'); if (document.body.classList.contains('ready') || !w) return; w.className = 'lost'; w.innerHTML = '<span>The piazza didn’t load.</span><button onclick="location.reload()">Try again</button>'; }
+    window.lost = lost; setTimeout(lost, 15000);
+  })();
+</script>
+<script type="module" src="js/app.js" onerror="lost()"></script>
+<script src="https://amogh-code.github.io/signature.js" defer></script>
+</body>
+</html>

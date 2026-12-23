@@ -6,6 +6,7 @@ import { LEVELS } from './levels.js';
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)');
 const stage = $('#stage'), marks = $('#marks'), tags = $('#tags'), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const text = (el, s) => { if (el.textContent !== s) el.textContent = s; }, show = (el, on) => { el.hidden = !on; };
+const short = () => tall && H < 740 ? Math.max(1, (W / H / .462) ** 2) : 1, low = () => !tall && H < 480; // small phones, and phones on their side
 let W = 1, H = 1, tall = false, T = 0, R;
 
 // ---------- weight ----------
@@ -16,10 +17,14 @@ const view = () => ({ x: cam.x.x, eye: cam.eye.x, z: cam.z.x, k: Math.exp(cam.lk
 const aim = o => { for (const k in o) k === 'k' ? cam.lk.to = Math.log(o.k) : cam[k].to = o[k]; };
 
 // ---------- a little sound, only after a touch ----------
-let ac; const wake = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch { /* silent is fine */ } };
+const SAVE = 'procrastination-lab'; let saved = {}; try { saved = JSON.parse(localStorage.getItem(SAVE) || '{}'); } catch { /* private window */ }
+const keep = o => { Object.assign(saved, o); try { localStorage.setItem(SAVE, JSON.stringify(saved)); } catch { /* fine */ } };
+const thumb = matchMedia('(pointer: coarse)').matches, buzz = ms => { if (thumb && !calm.matches) try { navigator.vibrate?.(ms); } catch { /* no motor */ } };
+let loud = false; $('#sound').onclick = () => { loud = !loud; $('#sound').setAttribute('aria-pressed', loud); $('#sound').setAttribute('aria-label', loud ? 'Turn sound off' : 'Turn sound on'); if (loud) { wake(); setTimeout(bell, 60); } };
+let ac; const wake = () => { if (loud) try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch { /* silent is fine */ } };
 addEventListener('pointerdown', wake); addEventListener('keydown', wake);
-function ring(f, vol = .12, long = 1.6, parts = [1, 2.76, 5.4]) { if (!ac || ac.state !== 'running') return; parts.forEach((m, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * m; g.gain.setValueAtTime(vol / (i + 1) ** 1.5, ac.currentTime); g.gain.exponentialRampToValueAtTime(1e-4, ac.currentTime + long / (i + 1)); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + long); }); }
-const bell = () => ring(392), tap = () => ring(150, .05, .07, [1, 1.6]), thud = () => ring(84, .16, .3, [1, 1.5]);
+function ring(f, vol = .12, long = 1.6, parts = [1, 2.76, 5.4]) { if (!loud || !ac || ac.state !== 'running') return; parts.forEach((m, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * m; g.gain.setValueAtTime(vol / (i + 1) ** 1.5, ac.currentTime); g.gain.exponentialRampToValueAtTime(1e-4, ac.currentTime + long / (i + 1)); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + long); }); }
+const bell = () => ring(392), tap = () => ring(150, .05, .07, [1, 1.6]), thud = () => { ring(84, .16, .3, [1, 1.5]); buzz(12); };
 
 // ---------- brackets that measure how tall things look, and small labels ----------
 let markup = '', tagPool = [], tagN = 0;
@@ -72,11 +77,11 @@ const rupee = /Calcutta|Kolkata/.test(Intl.DateTimeFormat().resolvedOptions().ti
 const span = d => d === 3 ? 'in 3 days' : d === 7 ? 'in a week' : d === 14 ? 'in 2 weeks' : d === 30 ? 'in a month' : `in ${d / 30} months`;
 const ASK = 10;
 const lens = {
-  f: null, q: null, res: null, a: new Spring(0, 130, 11), b: new Spring(0, 130, 11), n: 0, x: 0,
+  f: null, q: null, res: saved.lens || null, a: new Spring(0, 130, 11), b: new Spring(0, 130, 11), n: 0, x: 0,
   enter() { if (!this.res) this.start(); else this.reveal(); },
-  start() { this.f = new LensFinder(); this.res = null; this.n = 0; this.a.set(0); this.b.set(0); $('#lensTiles').innerHTML = '<li></li>'.repeat(ASK); aim({ x: 0, eye: 2.6, z: 0, wide: tall ? 8.5 : 19, horizon: tall ? .02 : -.02, k: .02 }); cam.half = 12; cam.reach = 40; cam.back = 7; show($('#pair'), true); show($('#lensTiles'), true); show($('#scale'), false); show($('#again'), false); show($('#toRescue'), false); text($('#lensHead'), 'Which would you take?'); text($('#lensLine'), ''); this.ask(); },
+  start() { this.f = new LensFinder(); this.res = null; this.n = 0; this.a.set(0); this.b.set(0); $('#lensTiles').innerHTML = '<li></li>'.repeat(ASK); aim({ x: 0, eye: 2.6, z: 0, wide: tall ? 8.5 : 19, horizon: tall ? .02 : low() ? .42 : -.02, k: .02 }); cam.half = 12; cam.reach = 40; cam.back = 7; show($('#pair'), true); show($('#lensTiles'), true); show($('#scale'), false); show($('#again'), false); show($('#toRescue'), false); text($('#lensHead'), 'Which would you take?'); text($('#lensLine'), ''); this.ask(); },
   ask() { const q = this.q = this.f.next(); $('#soon').innerHTML = `<b>${money(q.soon)}</b><span>today</span>`; $('#later').innerHTML = `<b>${money(1)}</b><span>${span(q.wait)}</span>`; this.a.to = q.soon; this.b.to = 1; },
-  pick(soon) { if (!this.q) return; wake(); ring(soon ? 620 : 740, .06, .5, [1, 2.4]); (soon ? this.a : this.b).v = 5; this.f.answer(this.q, soon); $('#lensTiles').children[this.n].classList.add('gone'); this.n++; if (this.n < ASK) this.ask(); else { this.q = null; this.res = this.f.result(); this.reveal(); } },
+  pick(soon) { if (!this.q) return; wake(); ring(soon ? 620 : 740, .06, .5, [1, 2.4]); (soon ? this.a : this.b).v = 5; this.f.answer(this.q, soon); $('#lensTiles').children[this.n].classList.add('gone'); this.n++; if (this.n < ASK) this.ask(); else { this.q = null; this.res = this.f.result(); keep({ lens: this.res }); this.reveal(); } },
   reveal() {
     const { k, lo, hi } = this.res, pct = q => 100 / (1 + 30 * q), me = pct(k); this.x = 0; see.lk = Math.log(clamp(k, .004, 1.6));
     aim({ x: 0, eye: tall ? 2.7 : 2.3, z: 0, wide: tall ? 10.5 : 23, horizon: tall ? -.12 : -.18, k: clamp(k, .004, 1.6) }); cam.reach = 46;
@@ -96,22 +101,21 @@ $('#soon').onclick = () => lens.pick(true); $('#later').onclick = () => lens.pic
 // ================= 3. Rescue =================
 const NAMES = { little: 'Tower', lock: 'Lock', ramp: 'Steps', glass: 'Scope', push: 'Push' };
 const ICON = { little: '<path fill="#fff" stroke="#1b2136" stroke-width="2" d="M14 44V18h14v26z"/><path fill="#a8243a" d="M12 18a9 11 0 0 1 18 0z"/><circle cx="21" cy="5" r="2.6" fill="#c99524"/><path fill="#1b2136" d="M18 44V34a3 3 0 0 1 6 0v10z"/>', lock: '<path fill="none" stroke="#6d7380" stroke-width="5" d="M13 22v-7a8 8 0 0 1 16 0v7"/><path fill="#edba45" stroke="#1b2136" stroke-width="2" d="M8 21h26v19H8z"/><circle cx="21" cy="30" r="3.4" fill="#1b2136"/>', ramp: '<path fill="#8fc0ae" stroke="#1b2136" stroke-width="2" d="M4 42v-8h9v-8h9v-8h9v-8h8v32z"/>', glass: '<path stroke="#73503a" stroke-width="3" d="M21 24 11 44M21 24l10 20M21 24v18"/><path fill="#edba45" stroke="#1b2136" stroke-width="2" d="m5 24 25-13 4 8L9 32z"/>', push: '<path fill="#a8243a" stroke="#1b2136" stroke-width="2" d="M4 20 9 8h16l5 12z"/><path fill="#73503a" d="M7 26h20v14H7z"/><path stroke="#1b2136" stroke-width="3" fill="none" d="M31 33h9m-4-5 5 5-5 5"/>' };
-let saved = {}; try { saved = JSON.parse(localStorage.getItem('procrastination-lab') || '{}'); } catch { /* private window */ }
 const rescue = {
   i: 0, L: null, tools: [], offs: [], shut: [], run: null, drag: null, done: new Set(saved.done || []), px: 0, back: new Spring(0, 120, 20), touched: false,
   side: s => s.left ? -1 : 1, stallX(i) { return this.side(this.L.stalls[i]) * (1.2 + this.offs[i].x); },
   enter() { this.load(this.L ? this.i : Math.min(LEVELS.length - 1, [...Array(9).keys()].find(i => !this.done.has(i)) ?? 0)); },
   load(i) {
-    this.i = i; const L = this.L = LEVELS[i]; this.back.set(0); this.tools = []; this.run = null; this.drag = null; this.offs = L.stalls.map(s => new Spring(s.off, 110, 11)); this.shut = L.stalls.map(() => false); this.px = 0; this.pop = {};
+    this.i = i; this.last = null; const L = this.L = LEVELS[i]; this.back.set(0); this.tools = []; this.run = null; this.drag = null; this.offs = L.stalls.map(s => new Spring(s.off, 110, 11)); this.shut = L.stalls.map(() => false); this.px = 0; this.pop = {};
     text($('#who'), `Get ${L.who} there in time.`); text($('#hint'), L.line); $('#days').innerHTML = '<li></li>'.repeat(L.days);
     $('#levels').innerHTML = LEVELS.map((l, j) => `<button aria-label="Level ${j + 1}, ${l.who}" ${j === i ? 'aria-current="true"' : ''} class="${this.done.has(j) ? 'done' : ''}">${j + 1}</button>`).join('');
     [...$('#levels').children].forEach((b, j) => b.onclick = () => this.load(j));
     show($('#run'), true); show($('#next'), false); text($('#run'), 'Go'); this.tray(); this.plan();
   },
-  plan() { const n = this.L.length; aim({ x: 0, eye: tall ? 14 : 10.5, z: -1.6, wide: tall ? 15 : 30, horizon: tall ? .50 : .56, k: tall ? .055 : .07 }); if (tall) cam.eye.to = 15 + (n - 14) * .3; cam.half = 13; cam.reach = 38; cam.back = 6; },
+  plan() { const n = this.L.length; aim({ x: 0, eye: tall ? 14 : 10.5, z: -1.6, wide: tall ? 15 * short() : 30, horizon: tall ? (short() > 1.2 ? .37 : .50) : .56, k: tall ? .055 : .07 }); if (tall) cam.eye.to = 15 + (n - 14) * .3; cam.half = 13; cam.reach = 38; cam.back = 6; },
   tray() {
     const have = Object.entries(this.L.tools); $('#tray').innerHTML = have.map(([k]) => `<button class="tool ${this.tools.filter(t => t.kind === k).length >= this.L.tools[k] ? 'used' : ''}" data-kind="${k}" aria-label="${NAMES[k]}. Press Enter to place, then arrow keys to move"><svg viewBox="0 0 42 46">${ICON[k]}</svg>${NAMES[k]}</button>`).join('');
-    for (const b of $('#tray').children) { const kind = b.dataset.kind; b.onpointerdown = e => { if (this.run) this.reset(); if (kind === 'push') { text($('#hint'), 'Drag the stall itself.'); return; } e.preventDefault(); b.focus(); b.setPointerCapture?.(e.pointerId); let t = this.tools.filter(q => q.kind === kind); t = t.length >= this.L.tools[kind] ? t[0] : (this.tools.push({ kind, at: -1 }), this.tools.at(-1)); this.drag = { t, el: b }; this.follow(e.clientX, e.clientY - (e.pointerType === 'touch' ? 46 : 0)); }; b.onpointermove = e => { if (this.drag) this.follow(e.clientX, e.clientY - (e.pointerType === 'touch' ? 46 : 0)); }; b.onpointerup = e => { if (this.drag?.t) this.follow(e.clientX, e.clientY - (e.pointerType === 'touch' ? 46 : 0)); this.drop(); }; b.onpointercancel = () => this.drop(); b.onkeydown = e => this.keys(e, kind); }
+    for (const b of $('#tray').children) { const kind = b.dataset.kind; b.onpointerdown = e => { if (this.run) this.reset(); if (kind === 'push') return; e.preventDefault(); this.from = [e.clientX, e.clientY]; b.focus(); b.setPointerCapture?.(e.pointerId); let t = this.tools.filter(q => q.kind === kind); t = t.length >= this.L.tools[kind] ? t[0] : (this.tools.push({ kind, at: -1 }), this.tools.at(-1)); t.was = t.at; this.last = t; this.drag = { t, el: b }; }; b.onpointermove = e => { if (this.drag && Math.hypot(e.clientX - this.from[0], e.clientY - this.from[1]) >= 10) this.follow(e.clientX, e.clientY - (e.pointerType === 'touch' ? 46 : 0)); }; b.onclick = () => { if (kind === 'push') { if (this.run) this.reset(); this.keys({ key: 'ArrowRight', preventDefault() {} }, kind); thud(); } }; b.onpointerup = e => { if (this.drag?.t && Math.hypot(e.clientX - this.from[0], e.clientY - this.from[1]) < 10) { const t = this.drag.t; t.at = t.was > 0 ? t.was % (this.L.length - 1) + 1 : 2; this.pop[kind] = 1; } else if (this.drag?.t) this.follow(e.clientX, e.clientY - (e.pointerType === 'touch' ? 46 : 0)); this.drop(); }; b.onpointercancel = () => this.drop(); b.onkeydown = e => this.keys(e, kind); }
   },
   keys(e, kind) {
     const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (!d && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); if (this.run) this.reset();
@@ -124,7 +128,7 @@ const rescue = {
   down(p) {
     this.touched = true; if (this.run) { if (this.run.over) this.reset(); return; } const g = ground(view(), p.x, p.y, W, H); if (!g) return;
     let best = null; if (this.L.tools.push) this.L.stalls.forEach((s, i) => { const a = project(view(), this.stallX(i), 0, s.at, W, H), b = project(view(), this.stallX(i), s.h, s.at, W, H), r = Math.max(34, (a.y - b.y) * .6); if (Math.abs(p.x - a.x) < r && p.y > b.y - 14 && p.y < a.y + 22) best = { stall: i }; });
-    if (!best) { const t = this.tools.find(t => { const a = project(view(), 0, 0, t.at, W, H), b = project(view(), 0, 3, t.at, W, H); return Math.abs(p.x - a.x) < 40 && p.y > b.y - 10 && p.y < a.y + 20; }); if (t) best = { t }; }
+    if (!best) { const t = this.tools.find(t => { const a = project(view(), 0, 0, t.at, W, H), b = project(view(), 0, 3, t.at, W, H); return Math.abs(p.x - a.x) < 40 && p.y > b.y - 10 && p.y < a.y + 20; }); if (t) best = { t }; else if (this.last && this.tools.includes(this.last) && Math.abs(g.x) < 2.6 && g.z > .4 && g.z < this.L.length - .4) { best = { t: this.last }; this.last.at = clamp(Math.round(g.z), 1, this.L.length - 1); this.pop[this.last.kind] = 1; } if (best?.t) this.last = best.t; }
     this.drag = best; if (best?.stall !== undefined) best.dx = g.x - this.stallX(best.stall);
   },
   move(p) { if (!this.drag || this.drag.el) return; if (this.drag.t) return this.follow(p.x, p.y); const i = this.drag.stall, a = view(), w = 1 + a.k * (this.L.stalls[i].at - a.z), x = a.x + (p.x / W * 2 - 1) * w * a.wide / 2; this.offs[i].to = clamp(x * this.side(this.L.stalls[i]) - 1.2, .3, 4.6); },
@@ -144,7 +148,7 @@ const rescue = {
           else if (ev.step?.stuck || ev.stall?.caught) { const s = ev.step?.stuck ? ev.step : ev.stall; run.hold = 1.5; run.kind = ev.step?.stuck ? 'step' : 'stall'; this.spend(s.cost, true); run.why = run.kind === 'step' ? 'The step looked taller than the tower.' : 'The stall looked taller than the tower.'; text($('#hint'), run.why); thud(); }
         } else if (run.hold > 0) { run.hold -= dt; }
         else if (ev.x < L.length) { run.t += dt * 3.1; if (run.t >= 1) { run.t = 0; run.i++; run.met = false; run.hold = 0; this.spend(1); tap(); if (this.tools.some(t => t.kind === 'little' && t.at === run.i)) ring(660, .1, 1); } }
-        else { run.over = true; if (run.r.made) { bell(); this.done.add(this.i); try { localStorage.setItem('procrastination-lab', JSON.stringify({ done: [...this.done] })); } catch { /* fine */ } $('#levels').children[this.i].classList.add('done'); text($('#hint'), `${L.who} made it.`); show($('#next'), true); text($('#next'), this.i + 1 < LEVELS.length ? 'Next' : 'Meet the crowd'); } else { text($('#hint'), run.why || 'Too late.'); show($('#run'), true); text($('#run'), 'Try again'); } }
+        else { run.over = true; if (run.r.made) { bell(); this.done.add(this.i); keep({ done: [...this.done] }); $('#levels').children[this.i].classList.add('done'); text($('#hint'), `${L.who} made it.`); show($('#next'), true); text($('#next'), this.i + 1 < LEVELS.length ? 'Next' : 'Meet the crowd'); } else { text($('#hint'), run.why || 'Too late.'); show($('#run'), true); text($('#run'), 'Try again'); } }
       }
       this.back.to = run.hold > 0 ? (run.kind === 'step' ? .8 : Math.max(.5, ev.stall.stall !== undefined ? L.stalls[ev.stall.stall].off : .5)) : 0; this.px = Math.min(L.length, run.i + run.t) - this.back.step(dt); cam.z.to = Math.min(this.px, L.length - 3.2);
       const st = L.steps?.find(s => Math.abs(this.px - s.at) < .5); if (st) y = st.h; else if (run.t) y = Math.abs(Math.sin(run.t * Math.PI)) * .16;
@@ -166,8 +170,9 @@ $('#run').onclick = () => rescue.start(); $('#next').onclick = () => { if (rescu
 const COL = .72, FIRST = 7, ROW = .30, dayX = d => (d - HORIZON) * COL + 4.6;
 const plaza = {
   gates: [HORIZON], fit: null, real: null, who: [], peak: 0, clock: 0, drag: -1,
-  async load() { const [f, r] = await Promise.all(['fit', 'handins'].map(n => fetch(new URL(`../data/${n}.json`, import.meta.url)).then(q => q.json()))); this.fit = f.params; const c = Array(43).fill(0); for (const m of Object.values(r.by_module)) m.forEach((n, i) => c[i] += n); const t = c.reduce((a, b) => a + b); this.real = c.map(n => n / t * 1000); if (room === this) this.sim(); },
-  enter() { aim({ x: 0, eye: tall ? 30 : 15, z: 0, wide: tall ? 33 : 40, horizon: tall ? .40 : .56, k: .03 }); cam.half = 21; cam.reach = 42; cam.back = 8; if (this.fit) this.sim(); },
+  async load() { show($('#retry'), false); text($('#crowdLine'), 'The crowd is on its way…'); try { await this.get(); } catch { show($('#retry'), true); text($('#crowdLine'), 'The crowd got lost on the way.'); } },
+  async get() { const [f, r] = await Promise.all(['fit', 'handins'].map(n => fetch(new URL(`../data/${n}.json`, import.meta.url)).then(q => { if (!q.ok) throw 0; return q.json(); }))); this.fit = f.params; const c = Array(43).fill(0); for (const m of Object.values(r.by_module)) m.forEach((n, i) => c[i] += n); const t = c.reduce((a, b) => a + b); this.real = c.map(n => n / t * 1000); if (room === this) this.sim(); },
+  enter() { aim({ x: 0, eye: tall ? 30 : 15, z: 0, wide: tall ? 33 * short() : 40, horizon: tall ? .40 : low() ? .9 : .56, k: .03 }); cam.half = 21; cam.reach = 42; cam.back = 8; if (this.fit) this.sim(); },
   sim() {
     const all = crowd({ people: 2400, gates: this.gates, p: this.fit, seed: 7 }).filter(q => q.day !== null).slice(0, 1000), n = Array(43).fill(0), u = rng(21); // everyone here does hand it in, like the real data
     all.sort((a, b) => a.day - b.day); this.counts = Array(43).fill(0);
@@ -180,7 +185,7 @@ const plaza = {
   move(p) { if (this.drag < 0) return; const v = view(), w = 1 + v.k * (FIRST - 1.2 - v.z), x = v.x + (p.x / W * 2 - 1) * w * v.wide / 2, d = clamp(Math.round((x - 4.6) / COL + HORIZON), 2, HORIZON - 2); if (!this.gates.includes(d)) { this.gates[this.drag] = d; tap(); this.moved = true; } },
   up() { if (this.drag >= 0 && this.moved) this.set([...this.gates]); this.drag = -1; this.moved = false; },
   frame(dt) {
-    piazza(19); const v = view(); if (!this.who.length) return;
+    piazza(19); const v = view(), on = this.who.length > 0; $('#r-crowd').classList.toggle('empty', !on); if (!on) return;
     this.clock += dt * (this.clock < 18 ? 5 : 3.2); const c = this.clock, day = Math.floor(c); let live = 0; const n = this.counts; n.fill(0);
     for (const q of this.who) {
       const t = clamp((c - q.at) / 1.6, 0, 1); let x, z, y = 0, rot;
@@ -197,14 +202,34 @@ const plaza = {
     if (!live && !this.said) { this.said = true; bell(); text($('#crowdLine'), this.gates.length === 1 ? 'Now add a deadline.' : this.max < 180 ? 'The rush melts. About as many are late.' : 'Drag the small towers apart.'); }
   },
 };
-$('#more').onclick = () => { const m = plaza.gates.length + 1; plaza.set(Array.from({ length: m }, (_, i) => Math.round(HORIZON * (i + 1) / m))); }; $('#less').onclick = () => { const m = Math.max(1, plaza.gates.length - 1); plaza.set(Array.from({ length: m }, (_, i) => Math.round(HORIZON * (i + 1) / m))); }; $('#play').onclick = () => plaza.sim();
+$('#more').onclick = () => { if (!plaza.fit) return; const m = plaza.gates.length + 1; plaza.set(Array.from({ length: m }, (_, i) => Math.round(HORIZON * (i + 1) / m))); }; $('#less').onclick = () => { if (!plaza.fit) return; const m = Math.max(1, plaza.gates.length - 1); plaza.set(Array.from({ length: m }, (_, i) => Math.round(HORIZON * (i + 1) / m))); }; $('#play').onclick = () => { if (plaza.fit) plaza.sim(); };
 
 // ================= 5. End =================
-const end = { enter() { aim({ x: 5, eye: 2.4, z: 14, wide: tall ? 14 : 26, horizon: -.5, k: .05 }); cam.half = 15; cam.reach = 46; }, frame() { piazza(9.5); tower(30, 14, tall ? 5 : 8); person(tall ? 4 : 7, 0, 17, 1.7, [.70, .13, .20]); } };
+const end = {
+  k: () => clamp(lens.res?.k ?? .05, .004, 1.2),
+  enter() { aim({ x: 0, eye: 2.4, z: 0, wide: tall ? 10 : 23, horizon: tall ? .1 : -.4, k: this.k() }); cam.half = 15; cam.reach = 46; const r = lens.res; show($('#mine'), !!r); show($('#noLens'), !r); if (r) { const n = Math.round(100 / (1 + 30 * r.k)); text($('#myPct'), n + '%'); text($('#save'), thumb && navigator.canShare ? 'Share my lens' : 'Save my lens'); } },
+  scene() { piazza(9.5); tower(30, 14); person(-.2, 0, 0, 1.7, [.13, .36, .62]); },
+  frame() { piazza(9.5); tower(30, 14); person(-.2, 0, 0, 1.7, [.13, .36, .62]); },
+  // One still of the tower through the visitor's own lens, with the number under it
+  async picture() {
+    const w = 1080, h = 1350, cut = 1010, was = [stage.width, stage.height]; stage.width = w; stage.height = cut; R.begin(); this.scene(); R.draw({ x: 0, eye: 2.6, z: 0, k: this.k(), wide: 13, horizon: -.3, light: cam.light, half: 15, reach: 46, back: 7 }, { time: 40, week: 7 });
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(stage, 0, 0); [stage.width, stage.height] = was;
+    g.fillStyle = '#f1ece6'; g.fillRect(0, cut, w, h - cut); for (let i = 0; i < 27; i++) { g.fillStyle = i % 2 ? '#8fa9a2' : '#f1ece6'; g.fillRect(i * 40, cut, 40, 40); }
+    g.fillStyle = '#1b2136'; g.font = '92px Forum, serif'; g.fillText('How I see next month', 64, cut + 160); g.font = '500 40px "Alegreya Sans", sans-serif'; g.fillText(`${$('#myPct').textContent} of its real height. What do you see?`, 66, cut + 222); g.fillStyle = '#a8243a'; g.font = '800 34px "Alegreya Sans", sans-serif'; g.fillText('amogh-code.github.io/procrastination-lab', 66, cut + 290);
+    return new Promise(done => c.toBlob(done, 'image/jpeg', .9));
+  },
+  async save() {
+    const b = await this.picture(), f = new File([b], 'my-lens.jpg', { type: 'image/jpeg' });
+    if (thumb && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'my-lens.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); text($('#save'), 'Saved'); setTimeout(() => text($('#save'), 'Save my lens'), 1800);
+  },
+};
+$('#save').onclick = () => end.save();
 
 // ---------- rooms ----------
 const ROOMS = { see, lens, rescue, crowd: plaza, end }; let room = null;
-function route(first) { const h = location.hash.slice(1), id = ROOMS[h] ? h : 'see'; tall = innerWidth / innerHeight < .8; room = ROOMS[id]; document.body.dataset.room = id; document.querySelectorAll('nav a').forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); room.enter(); if (first === true) for (const k of ['x', 'eye', 'z', 'lk', 'wide', 'horizon']) cam[k].set(cam[k].to); }
+function route(first) { const h = location.hash.slice(1), id = ROOMS[h] ? h : 'see'; tall = innerWidth / innerHeight < .8; room = ROOMS[id]; document.body.dataset.room = id; if (first !== true || id !== 'see') keep({ room: id }); tuck(); document.querySelectorAll('nav a').forEach(a => a.hash === '#' + id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); room.enter(); if (first === true) for (const k of ['x', 'eye', 'z', 'lk', 'wide', 'horizon']) cam[k].set(cam[k].to); }
+const tuck = () => window.Amogh?.tuck?.(thumb && tall && room !== end); addEventListener('load', tuck); // on a phone the name steps aside for the room bar
 addEventListener('hashchange', route);
 function size() { const d = Math.min(devicePixelRatio || 1, 2) * scale; const w = innerWidth, h = innerHeight, was = tall; W = w; H = h; stage.width = Math.max(1, Math.round(w * d)); stage.height = Math.max(1, Math.round(h * d)); marks.setAttribute('viewBox', `0 0 ${w} ${h}`); tall = w / h < .8; if (room && was !== tall && !rescue.run) room.enter(); }
 let scale = 1, slow = 0; addEventListener('resize', size);
@@ -213,15 +238,16 @@ let held = false; stage.addEventListener('pointerdown', e => { held = true; stag
 // a fast flick may only report where it ended, so the release counts as a move too
 for (const n of ['pointerup', 'pointercancel']) stage.addEventListener(n, e => { if (n === 'pointerup' && held) room.move?.(at(e)); held = false; room.up?.(); });
 stage.addEventListener('wheel', e => { room.wheel?.(e.deltaY); }, { passive: true });
-addEventListener('keydown', e => { if (e.target.closest?.('details,nav,#tray')) return; if (/^Arrow/.test(e.key) && room.key) { e.preventDefault(); room.key(e.key); } });
+const main = () => room === see ? ($('#go').hidden ? $('#pull') : $('#go')) : room === lens ? ($('#toRescue').hidden ? null : $('#toRescue')) : room === rescue ? [$('#next'), $('#run')].find(b => !b.hidden) : room === plaza ? $('#more') : null;
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const n = '12345'.indexOf(e.key); if (n >= 0) { location.hash = Object.keys(ROOMS)[n]; return; } if (room === plaza && '+=-'.includes(e.key)) { (e.key === '-' ? $('#less') : $('#more')).click(); return; } if (e.key === 'Enter' && !e.target.closest?.('a,button')) { main()?.click(); return; } if (e.target.closest?.('nav,#tray')) return; if (/^Arrow/.test(e.key) && room.key) { e.preventDefault(); room.key(e.key); } });
 
 function tick(dt, draw = true) {
   T += dt; for (const k of ['x', 'eye', 'z', 'lk', 'wide', 'horizon']) if (!(k === 'z' && room === see)) cam[k].step(dt);
   markup = ''; tagN = 0; R.begin(); room.frame(dt); if (draw) R.draw(view(), { time: T, week: room === plaza ? 0 : 7 }); if (marks.innerHTML !== markup) marks.innerHTML = markup; for (let i = tagN; i < tagPool.length; i++) tagPool[i].hidden = true;
 }
-function sorry() { const p = document.createElement('p'); p.id = 'sorry'; p.textContent = 'This piazza needs WebGL2, which this browser has switched off. Try another browser.'; document.body.append(p); }
+function sorry() { const p = document.createElement('p'); p.id = 'sorry'; p.innerHTML = 'This browser can’t draw in 3D. Try another one, or <a href="how.html">see how it works in pictures</a>.'; document.body.append(p); document.body.classList.add('ready'); }
 try {
-  R = new Renderer(stage); build(R); size(); route(true); plaza.load().catch(() => text($('#crowdLine'), 'The crowd couldn’t load. Check the connection and reload.'));
+  R = new Renderer(stage); build(R); size(); route(true); plaza.load(); $('#retry').onclick = () => plaza.load(); document.body.classList.add('ready');
   if (new URLSearchParams(location.search).has('step')) window.lab = { tick, rescue, plaza, see, lens, cam, view, project, get W() { return W; }, get H() { return H; } }; // for tests: move time by hand
   else { let last = performance.now(); const loop = now => { const ms = now - last; last = now; if (!document.hidden) { tick(Math.min(.05, ms / 1000)); if (ms > 34 && ms < 200) slow++; else slow = Math.max(0, slow - .5); if (slow > 45 && scale > .5) { scale *= .75; slow = 0; size(); } } requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
   stage.addEventListener('webglcontextlost', e => { e.preventDefault(); }); stage.addEventListener('webglcontextrestored', () => location.reload());
