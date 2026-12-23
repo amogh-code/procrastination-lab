@@ -1,0 +1,90 @@
+{
+  "title": "Procrastination Lab",
+  "words": "Why later",
+  "pictures": [
+    {
+      "src": "pictures/pull.jpg",
+      "say": "Pull the tower closer"
+    },
+    {
+      "src": "pictures/caught.jpg",
+      "say": "Up close, the stall wins"
+    },
+    {
+      "src": "pictures/lens.jpg",
+      "say": "Find your own lens"
+    },
+    {
+      "src": "pictures/rescue.jpg",
+      "say": "Clear the way for Lorenzo"
+    },
+    {
+      "src": "pictures/crowd.jpg",
+      "say": "A thousand people, one deadline"
+    }
+  ],
+  "what": [
+    "A 3D piazza where you can see why people put things off.",
+    "The tower is the thing you want. The market stalls are the distractions. Your impatience is the camera lens."
+  ],
+  "use": [
+    "Pull the tower closer, then walk towards it.",
+    "Answer ten quick choices to find your own lens.",
+    "Rescue eight people from the stalls.",
+    "Give a thousand people more deadlines and watch the rush melt."
+  ],
+  "built": [
+    "The drawing engine is written from scratch. Its camera uses the same formula as impatience, so nothing about the view is faked.",
+    "The lens test picks each question to learn the most. On 300 made-up people with known answers, its typical miss was 1.37 times.",
+    "The crowd was tuned on 2,373 real assignments and tested on 3,287 from other courses. Its day-by-day pattern overlapped the real one by 86%.",
+    "A solver checks that every rescue fails with no tools, can be solved, and needs every tool."
+  ],
+  "stack": [
+    {
+      "name": "WebGL2",
+      "why": "Draws the piazza and a thousand people in the browser"
+    },
+    {
+      "name": "JavaScript",
+      "why": "Runs the model, the lens test and the puzzles with no libraries"
+    },
+    {
+      "name": "Web Audio",
+      "why": "Makes the bell and footsteps on the spot"
+    }
+  ],
+  "research": [
+    {
+      "text": "Real hand-in dates from university courses, used to tune and test the crowd",
+      "source": "Kuzilek, Hlosta and Zdrahal, Open University Learning Analytics Dataset, 2017",
+      "url": "https://doi.org/10.1038/sdata.2017.171"
+    },
+    {
+      "text": "How much a month's wait shrinks money for 84 students, and its link to procrastination",
+      "source": "Zhang and Ma, 2024",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11199680"
+    },
+    {
+      "text": "A rerun of a famous study found no clear gain from extra deadlines",
+      "source": "Hyndman and Bisin, 2025",
+      "url": "https://bpb-us-e1.wpmucdn.com/wp.nyu.edu/dist/c/16384/files/2025/09/Ariely_Replication-1.pdf"
+    },
+    {
+      "text": "Interrupted tasks get picked up again about two times in three",
+      "source": "Ghibellini and Meier, 2025",
+      "url": "https://ideas.repec.org/a/pal/palcom/v12y2025i1d10.1057_s41599-025-05000-w.html"
+    }
+  ],
+  "limits": [
+    "The lens test uses pretend money, so your result is a sketch and not a diagnosis.",
+    "A steady-rate curve fits the real hand-ins just as well, so the exact shape of impatience isn't settled.",
+    "How strong each rescue tool is was our choice, made to show the idea.",
+    "The several-deadlines result comes from the model. No real data here tests it.",
+    "The hand-in data is a public sample of the full dataset, and may not match all of it."
+  ],
+  "know": [
+    "Later looks small, the way far things do.",
+    "About half of real student assignments arrive on the last two days.",
+    "Lock the biscuits away before you’re hungry."
+  ]
+}

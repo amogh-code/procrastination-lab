@@ -1,0 +1,43 @@
+{
+ "trained_on": [
+  "AAA",
+  "CCC",
+  "EEE",
+  "GGG"
+ ],
+ "tested_on": [
+  "BBB",
+  "DDD",
+  "FFF"
+ ],
+ "n_train": 2373,
+ "n_test": 3287,
+ "hyperbolic": {
+  "test_loglik": -7792,
+  "test_mismatch": 0.135
+ },
+ "exponential": {
+  "test_loglik": -7789,
+  "test_mismatch": 0.132
+ },
+ "floor_mismatch_between_halves": 0.092,
+ "even_spread_mismatch": 0.649,
+ "last_two_days": {
+  "real": 0.547,
+  "model": 0.51
+ },
+ "late": {
+  "real": 0.164,
+  "model": 0.162
+ },
+ "params": {
+  "k": -1.4289753689741054,
+  "kSpread": 0.8165967981878203,
+  "pull": 0.16643281797888576,
+  "pullSpread": 0.2740529649205424,
+  "noise": 0.14648886913901862,
+  "late": -0.17161669909121166,
+  "extra": 0.05207373803250505
+ },
+ "median_k": 0.23955425125465335
+}

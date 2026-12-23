@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Procrastination Lab</title>
+<meta name="description" content="Pull a tower closer and see why you put things off. A playable piazza where impatience is a camera lens.">
+<meta property="og:title" content="Procrastination Lab"><meta property="og:description" content="Pull the tower closer. A playable piazza where impatience is a camera lens.">
+<meta property="og:image" content="https://amogh-code.github.io/procrastination-lab/pictures/pull.jpg"><meta property="og:url" content="https://amogh-code.github.io/procrastination-lab/"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2c5597">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/forum-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-room="see">
+<canvas id="stage" data-busy aria-hidden="true"></canvas>
+<svg id="marks" aria-hidden="true"></svg>
+<div id="tags" aria-hidden="true"></div>
+
+<nav aria-label="Rooms">
+  <a href="#see">Pull</a><a href="#lens">Lens</a><a href="#rescue">Rescue</a><a href="#crowd">Crowd</a><a href="#end">End</a>
+</nav>
+
+<main>
+  <section id="r-see">
+    <h1>Pull the tower closer.</h1>
+    <p class="line" id="seeLine" aria-live="polite"></p>
+    <div class="dock"><button id="pull" class="quiet" data-touch aria-label="Pull the tower closer (up and down arrow keys work too)">Pull</button><button id="go" data-touch hidden>Walk</button><a class="btn" href="#lens" id="toLens" data-touch hidden>Find your own lens</a></div>
+  </section>
+
+  <section id="r-lens">
+    <h2 id="lensHead">Which would you take?</h2>
+    <p class="line" id="lensLine" aria-live="polite"></p>
+    <div class="pair" id="pair"><button id="soon" data-touch></button><button id="later" data-touch></button></div>
+    <ol class="tiles" id="lensTiles" aria-hidden="true"></ol>
+    <div id="scale" hidden><div class="rail"><i class="fuzz"></i><i class="me"></i><span class="lo">almost nothing</span><span class="hi">full height</span></div></div>
+    <div class="dock"><button id="again" class="quiet" data-touch hidden>Again</button><a class="btn" href="#rescue" id="toRescue" data-touch hidden>Rescue someone</a></div>
+  </section>
+
+  <section id="r-rescue">
+    <h2 id="who"></h2>
+    <p class="line" id="hint" aria-live="polite"></p>
+    <ol class="tiles" id="days" aria-label="Days left"></ol>
+    <div class="dock"><div id="tray"></div><button id="run" data-touch>Go</button><button id="next" data-touch hidden>Next</button></div>
+    <div id="levels" aria-label="Levels"></div>
+  </section>
+
+  <section id="r-crowd">
+    <h2 id="crowdHead">A thousand people. One deadline.</h2>
+    <p class="line" id="crowdLine" aria-live="polite"></p>
+    <p class="big"><b id="peak">0</b><span>on the busiest day</span></p>
+    <div class="dock"><button id="less" class="quiet" data-touch aria-label="One deadline fewer">−</button><button id="more" class="quiet" data-touch >+ Deadline</button><button id="play" data-touch>Again</button><a class="btn" href="#end" data-touch id="toEnd">What it means</a></div>
+  </section>
+
+  <section id="r-end">
+    <div class="sheet">
+      <now-you-know>
+        <p>Later looks small, the way far things do.</p>
+        <p>About half of real student assignments arrive on the last two days.</p>
+        <p>Lock the biscuits away before you’re hungry.</p>
+      </now-you-know>
+      <details><summary>How it works</summary>
+        <p>A reward H that is D days away feels like H ÷ (1 + kD). That is exactly how tall it looks to a camera standing 1/k days behind you. So k, your impatience, is the lens.</p>
+        <p>The lens test asks ten questions and picks each one to learn the most. On 300 made-up people it lands within about 1.4 times the true k. People really do differ: in a study of 84 students, money a month away lost anywhere from 1% to 88% of its value.</p>
+        <p>The crowd was tuned on 2,373 real assignments from four Open University courses, then tested on 3,287 from three other courses. Its day-by-day pattern overlapped the real one by 86%.</p>
+      </details>
+      <details><summary>What it can’t do</summary>
+        <p>The lens test uses pretend money, so treat your result as a sketch. It isn’t a diagnosis.</p>
+        <p>A curve that shrinks at a steady rate fits the real hand-ins just as well. The shrinking is solid; its exact shape isn’t settled.</p>
+        <p>In Rescue, each tool’s strength is our choice, made to show the idea. Steps borrows from a real finding: interrupted tasks get picked up again about two times in three. In the crowd, more deadlines flatten the rush but don’t cut lateness. A 2025 rerun of a famous study also found no clear gain from extra deadlines.</p>
+      </details>
+      <details><summary>Sources</summary>
+        <ul>
+          <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11199680">Zhang and Ma, 2024. Discounting and real-world procrastination</a></li>
+          <li><a href="https://doi.org/10.1038/sdata.2017.171">Kuzilek, Hlosta and Zdrahal, 2017. Open University Learning Analytics Dataset (CC BY 4.0)</a></li>
+          <li><a href="https://bpb-us-e1.wpmucdn.com/wp.nyu.edu/dist/c/16384/files/2025/09/Ariely_Replication-1.pdf">Hyndman and Bisin, 2025. Do deadlines help? A replication</a></li>
+          <li><a href="https://ideas.repec.org/a/pal/palcom/v12y2025i1d10.1057_s41599-025-05000-w.html">Ghibellini and Meier, 2025. Started tasks tend to get resumed</a></li>
+          <li><a href="https://github.com/amogh-code/procrastination-lab">The code</a></li>
+        </ul>
+      </details>
+    </div>
+  </section>
+</main>
+<script type="module" src="js/app.js"></script>
+<script src="https://amogh-code.github.io/signature.js" defer></script>
+</body>
+</html>
