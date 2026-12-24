@@ -1,7 +1,7 @@
 // The live parts of How it's made: a street painted layer by layer, and the lens test at work
-import { scene } from './scene.js';
-import { LensFinder, rng } from './model.js';
-import { RED, BLUE } from './street.js';
+import { scene } from './scene.js?v=6';
+import { LensFinder, rng } from './model.js?v=6';
+import { RED, BLUE } from './street.js?v=6';
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- layer by layer ----------

@@ -1,8 +1,8 @@
-import { Renderer, project, ground } from './gl.js';
-import { build } from './shapes.js';
-import { looks, LensFinder, walk, crowd, rng, LITTLE, HORIZON } from './model.js';
-import { street, SUN } from './street.js';
-import { LEVELS } from './levels.js';
+import { Renderer, project, ground } from './gl.js?v=6';
+import { build } from './shapes.js?v=6';
+import { looks, LensFinder, walk, crowd, rng, LITTLE, HORIZON } from './model.js?v=6';
+import { street, SUN } from './street.js?v=6';
+import { LEVELS } from './levels.js?v=6';
 
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)');
 const stage = $('#stage'), marks = $('#marks'), tags = $('#tags'), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;

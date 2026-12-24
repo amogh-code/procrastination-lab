@@ -9,12 +9,12 @@
 <meta name="theme-color" content="#2c5597">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/forum-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
-<link rel="modulepreload" href="js/gl.js">
-<link rel="modulepreload" href="js/shapes.js">
-<link rel="modulepreload" href="js/model.js">
-<link rel="modulepreload" href="js/levels.js">
-<link rel="modulepreload" href="js/street.js">
+<link rel="stylesheet" href="style.css?v=6">
+<link rel="modulepreload" href="js/gl.js?v=6">
+<link rel="modulepreload" href="js/shapes.js?v=6">
+<link rel="modulepreload" href="js/model.js?v=6">
+<link rel="modulepreload" href="js/levels.js?v=6">
+<link rel="modulepreload" href="js/street.js?v=6">
 </head>
 <body data-room="see">
 <canvas id="stage" data-busy aria-hidden="true"></canvas>
@@ -78,7 +78,7 @@
     window.lost = lost; setTimeout(lost, 15000);
   })();
 </script>
-<script type="module" src="js/app.js" onerror="lost()"></script>
+<script type="module" src="js/app.js?v=6" onerror="lost()"></script>
 <script src="https://amogh-code.github.io/signature.js" defer></script>
 </body>
 </html>

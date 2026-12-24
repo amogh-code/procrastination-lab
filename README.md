@@ -31,6 +31,7 @@ A steady-rate (exponential) curve does as well as the hyperbolic one on this dat
 python3 -m http.server
 node test/check.mjs   # camera, puzzles, lens test, crowd
 node test/fit.mjs     # tune and test the crowd on the real data
+node tools/stamp.mjs  # before publishing, so browsers fetch the new files
 ```
 
 No build step and no libraries. The model is in `js/model.js`, the renderer in `js/gl.js`.
