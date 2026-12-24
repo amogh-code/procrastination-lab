@@ -1,8 +1,8 @@
 (() => {
   const $ = s => document.querySelector(s), INK = '#1b2136', LINE = '#d8d2ca';
   // 1. The eye: side view, with the picture plane at the walker's feet
-  const WALK = 330, DAY = 25, GROUND = 285, UP = 15, TOWER = [24, 14], STALL = [9, 3], EYE = 2;
-  const cam = $('#cam'), knob = $('#k');
+  const P = innerWidth < 600, WALK = 330, DAY = 25, GROUND = P ? 500 : 285, UP = P ? 27 : 15, TOWER = [24, 14], STALL = [9, 3], EYE = 2;
+  const cam = $('#cam'), knob = $('#k'); if (P) cam.setAttribute('viewBox', '0 0 1000 540');
   const draw = () => {
     const k = Math.exp(+knob.value), back = Math.min(1 / k, 12.6), ex = WALK - back * DAY, ey = GROUND - EYE * UP, true_ = 1 / (1 + k * TOWER[0]), X = d => WALK + d * DAY;
     const beam = (d, h, c) => { const t = back / (back + d), y0 = ey + (GROUND - ey) * t, y1 = ey + (GROUND - h * UP - ey) * t; return `<path d="M${ex} ${ey}L${X(d)} ${GROUND - h * UP}M${ex} ${ey}L${X(d)} ${GROUND}" stroke="${c}" stroke-width="1.5" stroke-dasharray="5 5" fill="none"/><path d="M${WALK} ${y0}V${y1}" stroke="${c}" stroke-width="${d > 10 ? 9 : 4}"/>`; };
@@ -25,7 +25,7 @@
     for (const v of [0, 10, 20, 30]) s += `<path d="M36 ${Y(v)}H990" stroke="${v ? LINE : INK}"/><text x="30" y="${Y(v) + 5}" text-anchor="end">${v}%</text>`;
     d.real.forEach((v, i) => { const h = Math.max(1, 285 - Y(v)); s += `<path d="M${X(i) - 8} 285v${-h + Math.min(4, h)}q0 ${-Math.min(4, h)} 4 ${-Math.min(4, h)}h8q4 0 4 ${Math.min(4, h)}V285z" fill="#c98a12"/>`; });
     s += `<path d="M${d.model.map((v, i) => `${X(i)} ${Y(v)}`).join('L')}" fill="none" stroke="#2c5597" stroke-width="3" stroke-linejoin="round"/>`;
-    for (const [i, t] of [[0, '4 weeks early'], [14, '2 weeks early'], [28, 'Due'], [42, '2 weeks late']]) s += `<text x="${X(i)}" y="312" text-anchor="${i ? i === 42 ? 'end' : 'middle' : 'start'}">${t}</text>`;
+    for (const [i, t] of (innerWidth < 821 ? [[0, '4 weeks early'], [28, 'Due'], [42, 'Late']] : [[0, '4 weeks early'], [14, '2 weeks early'], [28, 'Due'], [42, '2 weeks late']])) s += `<text x="${X(i)}" y="312" text-anchor="${i ? i === 42 ? 'end' : 'middle' : 'start'}">${t}</text>`;
     s += d.real.map((_, i) => `<rect data-i="${i}" x="${X(i) - 11}" y="40" width="22" height="250" fill="transparent"/>`).join(''); $('#crowd').innerHTML = s;
     const a = tip($('#crowdBox')), over = e => { const i = e.target.dataset?.i; a(e, i !== undefined && `${when(+i)}: real ${d.real[i]}%, crowd ${d.model[i]}%`); }; $('#crowd').onpointermove = $('#crowd').onpointerdown = over; $('#crowd').onpointerleave = () => a();
     $('#table').innerHTML = '<table><tr><th>Day</th><th>Real</th><th>Crowd</th></tr>' + d.real.map((v, i) => `<tr><td>${when(i)}</td><td>${v.toFixed(1)}%</td><td>${d.model[i].toFixed(1)}%</td></tr>`).join('') + '</table>';

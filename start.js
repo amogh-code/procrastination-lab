@@ -3,7 +3,6 @@
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('procrastination-lab') || '{}'); } catch { /* private window */ }
   const NAMES = { see: 'the tower', lens: 'your lens', rescue: 'the rescue', crowd: 'the crowd', end: 'the ending' }, skip = $('.skip');
   if (NAMES[saved.room]) { skip.hidden = false; skip.href = 'play.html#' + saved.room; skip.textContent = 'Welcome back. Skip to ' + NAMES[saved.room]; }
-  addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 'Escape') && !e.target.closest('a,button,input') && !e.metaKey && !e.ctrlKey) $('.go .btn').click(); });
 
   // The three pictures only move while you can see them
   const films = document.querySelectorAll('video');

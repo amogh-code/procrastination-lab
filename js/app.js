@@ -1,6 +1,7 @@
 import { Renderer, project, ground } from './gl.js';
 import { build } from './shapes.js';
 import { looks, LensFinder, walk, crowd, rng, LITTLE, HORIZON } from './model.js';
+import { street, SUN } from './street.js';
 import { LEVELS } from './levels.js';
 
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -11,8 +12,7 @@ let W = 1, H = 1, tall = false, T = 0, R;
 
 // ---------- weight ----------
 class Spring { constructor(x, stiff = 90, damp = 12) { this.x = this.to = x; this.v = 0; this.s = stiff; this.d = damp; } set(x) { this.x = this.to = x; this.v = 0; } step(dt) { if (calm.matches) { this.x = this.to; this.v = 0; return this.x; } for (let i = 0; i < 4; i++) { this.v += ((this.to - this.x) * this.s - this.v * this.d) * dt / 4; this.x += this.v * dt / 4; } return this.x; } }
-const cam = { x: new Spring(0, 40, 11), eye: new Spring(2.4, 40, 11), z: new Spring(0, 60, 14), lk: new Spring(Math.log(.9), 48, 8), wide: new Spring(20, 40, 11), horizon: new Spring(-.1, 40, 11), half: 15, reach: 46, back: 7, light: [-.58, .60, -.55] };
-{ const l = Math.hypot(...cam.light); cam.light = cam.light.map(v => v / l); }
+const cam = { x: new Spring(0, 40, 11), eye: new Spring(2.4, 40, 11), z: new Spring(0, 60, 14), lk: new Spring(Math.log(.9), 48, 8), wide: new Spring(20, 40, 11), horizon: new Spring(-.1, 40, 11), half: 15, reach: 46, back: 7, light: SUN };
 const view = () => ({ x: cam.x.x, eye: cam.eye.x, z: cam.z.x, k: Math.exp(cam.lk.x), wide: cam.wide.x, horizon: cam.horizon.x, light: cam.light, half: cam.half, reach: cam.reach, back: cam.back });
 const aim = o => { for (const k in o) k === 'k' ? cam.lk.to = Math.log(o.k) : cam[k].to = o[k]; };
 
@@ -32,16 +32,7 @@ function bracket(v, x, z, h, win, side = 1) { const a = project(v, x, 0, z, W, H
 function tag(s, x, y, cls = '') { const b = tagPool[tagN] || tags.appendChild(tagPool[tagN] = document.createElement('b')); tagN++; b.hidden = false; text(b, s); b.className = cls; b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; }
 
 // ---------- the piazza ----------
-const palaces = []; { const u = rng(11); for (const s of [-1, 1]) for (let z = -46; z < 170;) { const d = 6 + Math.floor(u() * 3) * 2, h = 6.1 + Math.floor(u() * 3) * 2.5; palaces.push([s, z + d / 2, d, h, Math.floor(u() * 4)]); z += d + (u() < .3 ? 3 : 0); } }
-const cypress = []; { const u = rng(5); for (const s of [-1, 1]) for (let z = 4; z < 150; z += 9 + u() * 9) cypress.push([s, z, 3.4 + u() * 2]); }
-function piazza(edge) {
-  R.add('floor', 0, 0, 0, 1);
-  for (const [s, z, d, h, c] of palaces) { R.add('palace', s * (edge + 3), 0, z, 6, h, d, 0, h, (c + .5) / 20, 0); R.add('cornice', s * (edge + 3), h, z, 6.3, .28, d + .4); }
-  for (const [s, z, h] of cypress) R.add('cypress', s * (edge - 1.1), 0, z, h);
-}
-const person = (x, y, z, h, c, rot = 0) => R.add('person', x, y, z, h, h, h, rot, ...c);
-const tower = (z, h, x = 0) => R.add('tower', x, 0, z, h);
-const stall = (x, z, h, c = [.70, .13, .20], squash = 1) => R.add('stall', x, 0, z, h, h * squash, h, 0, ...c);
+let piazza, person, tower, stall; // set once the drawing engine is up
 
 // ================= 1. Pull =================
 const see = {
@@ -57,8 +48,8 @@ const see = {
       if (this.caught > 0) { this.caught -= dt; if (this.caught <= 0) { this.walking = false; this.caught = 0; } }
       else {
         const nx = x + dt * 3.4; const at = this.stall - .7;
-        if (x < at && nx >= at && looks(3, .7, k) > looks(14, this.tower - at, k)) { this.x.set(at); this.caught = 2.6; line = 'Up close, the stall looks taller.'; thud(); this.stuck = true; }
-        else { this.x.set(nx); if (Math.floor(nx) !== Math.floor(x)) tap(); if (nx >= this.tower - 2.2) { this.walking = false; line = 'From far away or close up, the tower won.'; bell(); this.back = 1.6; } }
+        if (x < at && nx >= at && looks(3, .7, k) > looks(14, this.tower - at, k)) { this.x.set(at); this.caught = 2.6; line = 'Up close, the stall looks taller. That’s the trap.'; thud(); this.stuck = true; }
+        else { this.x.set(nx); if (Math.floor(nx) !== Math.floor(x)) tap(); if (nx >= this.tower - 2.2) { this.walking = false; line = 'The tower won all the way. Now push it back and walk again.'; bell(); this.back = 1.6; } }
       }
     } else if (this.back > 0) { this.back -= dt; if (this.back <= 0) { this.x.to = 0; } this.x.step(dt); } else this.x.step(dt);
     if (line) text($('#seeLine'), line);
@@ -140,7 +131,7 @@ const rescue = {
   frame(dt) {
     const L = this.L, v = view(), run = this.run; if (L.tools.push && !this.touched && !run && !calm.matches && T % 2.4 < dt && T - touched < 20) this.offs[0].v = 5; this.offs.forEach(o => o.step(dt)); let y = 0, x = 0, rot = 0;
     if (run) {
-      const ev = run.r.log[run.i]; cam.lk.to = Math.log(ev.k);
+      const ev = run.r.log[run.i]; cam.lk.to = Math.log(run.won ? .10 : ev.k);
       if (run.wait > 0) run.wait -= dt;
       else if (!run.over) {
         if (!run.met) { run.met = true; // what happens on this tile
@@ -148,16 +139,17 @@ const rescue = {
           else if (ev.step?.stuck || ev.stall?.caught) { const s = ev.step?.stuck ? ev.step : ev.stall; run.hold = 1.5; run.kind = ev.step?.stuck ? 'step' : 'stall'; this.spend(s.cost, true); run.why = run.kind === 'step' ? 'The step looked taller than the tower.' : 'The stall looked taller than the tower.'; text($('#hint'), run.why); thud(); }
         } else if (run.hold > 0) { run.hold -= dt; }
         else if (ev.x < L.length) { run.t += dt * 3.1; if (run.t >= 1) { run.t = 0; run.i++; run.met = false; run.hold = 0; this.spend(1); tap(); if (this.tools.some(t => t.kind === 'little' && t.at === run.i)) ring(660, .1, 1); } }
-        else { run.over = true; if (run.r.made) { bell(); this.done.add(this.i); keep({ done: [...this.done] }); $('#levels').children[this.i].classList.add('done'); text($('#hint'), `${L.who} made it.`); show($('#next'), true); text($('#next'), this.i + 1 < LEVELS.length ? 'Next' : 'Meet the crowd'); } else { text($('#hint'), run.why || 'Too late.'); show($('#run'), true); text($('#run'), 'Try again'); } }
+        else { run.over = true; if (run.r.made) { run.won = .001; aim({ eye: 3.2, wide: tall ? 11 : 24, horizon: tall ? -.2 : -.44 }); bell(); this.done.add(this.i); keep({ done: [...this.done] }); $('#levels').children[this.i].classList.add('done'); text($('#hint'), `${L.who} made it.`); show($('#next'), true); text($('#next'), this.i + 1 < LEVELS.length ? 'Next' : 'Meet the crowd'); } else { text($('#hint'), run.why || 'Too late.'); show($('#run'), true); text($('#run'), 'Try again'); } }
       }
-      this.back.to = run.hold > 0 ? (run.kind === 'step' ? .8 : Math.max(.5, ev.stall.stall !== undefined ? L.stalls[ev.stall.stall].off : .5)) : 0; this.px = Math.min(L.length, run.i + run.t) - this.back.step(dt); cam.z.to = Math.min(this.px, L.length - 3.2);
+      this.back.to = run.hold > 0 ? (run.kind === 'step' ? .8 : Math.max(.5, ev.stall.stall !== undefined ? L.stalls[ev.stall.stall].off : .5)) : 0; this.px = Math.min(L.length, run.i + run.t) - this.back.step(dt); if (run.won) { run.won += dt; this.px = L.length - 2.4; } cam.z.to = run.won ? L.length - 4.6 : Math.min(this.px, L.length - 3.2);
       const st = L.steps?.find(s => Math.abs(this.px - s.at) < .5); if (st) y = st.h; else if (run.t) y = Math.abs(Math.sin(run.t * Math.PI)) * .16;
       if (run.hold > 0 && run.kind === 'stall') { const s = this.side(L.stalls[ev.stall.stall]); x = -s * .3; rot = -s * 1.1; } if (run.hold > 0 && run.kind === 'step') { y = 0; x = Math.sin(run.hold * 9) * .12; }
       if (ev.stall || ev.step) { const s = ev.stall ? ev.stall : ev.step; if (run.hold > 0 || (run.met && run.t < .4)) { const win = ev.stall ? s.caught : s.stuck, tz = ev.pull.at, th = tz === L.length ? L.tower : LITTLE, seenT = looks(th, tz - v.z, v.k), q0 = ev.stall ? L.stalls[s.stall] : null; if (!q0 || (looks(q0.h, q0.at - v.z, v.k) > seenT) === win) bracket(v, tz === L.length ? -2.4 : -1.1, tz, th, !win, -1); if (q0 && win) bracket(v, this.stallX(s.stall) + this.side(q0) * q0.h * .5, q0.at, q0.h, true, this.side(q0)); } }
     }
-    piazza(9.5); tower(L.length, L.tower * (run?.over && run.r.made ? 1 + .02 * Math.sin(T * 12) * Math.exp(-(T % 9)) : 1)); // shut gate when late
+    piazza(9.5); tower(L.length, L.tower * (run?.won ? 1 + .035 * Math.sin(run.won * 14) * Math.exp(-run.won * 2.4) : 1));
+    if (run?.won) { const t = run.won; y = calm.matches ? 0 : Math.abs(Math.sin(t * 6)) * .7 * Math.max(0, 1 - t / 3); for (let i = 0; i < 40; i++) { const a = i * 2.4, s = 1.6 + (i % 5) * .55, u = calm.matches ? 9 : t - i * .02, up = 13 + (i % 7) * .5; if (u < 0) continue; const h = up + 5 * u - 6 * u * u, land = (5 + Math.sqrt(25 + 24 * up)) / 12, f = Math.min(u, land); R.add('box', Math.sin(a) * s * f, Math.max(.02, h), L.length - 2.6 - Math.abs(Math.cos(a)) * s * f * .5, .34, .34, .07, calm.matches ? a : a + Math.min(t, 3) * 7, 1, .80, .22); } } // it rains coins
     if (run?.over && !run.r.made) { R.add('box', 0, 0, L.length - 2.1, 3, 3.4, .16, 0, .30, .20, .16); for (let q = -1; q <= 1; q++) R.add('box', q * .95, .1, L.length - 2.2, .12, 3.2, .12, 0, .78, .60, .24); }
-    L.stalls.forEach((s, i) => { const o = this.offs[i]; if (this.shut[i]) R.add('shut', this.stallX(i), 0, s.at, s.h); else stall(this.stallX(i), s.at, s.h, [.70, .13, .20], 1 - clamp(Math.abs(o.v) * .012, 0, .12)); });
+    L.stalls.forEach((s, i) => { const o = this.offs[i]; if (run?.won && s.at < cam.z.x + 1) return; if (this.shut[i]) R.add('shut', this.stallX(i), 0, s.at, s.h); else stall(this.stallX(i), s.at, s.h, [.70, .13, .20], 1 - clamp(Math.abs(o.v) * .012, 0, .12)); });
     (L.steps || []).forEach(s => R.add('step', 0, 0, s.at, 2.6, s.h, .9));
     for (const k in this.pop) this.pop[k] = Math.max(0, this.pop[k] - dt * 3.2);
     for (const t of this.tools) if (t.at > 0) { const up = 1 + .25 * Math.sin((this.pop[t.kind] || 0) * 6) * (this.pop[t.kind] || 0), passed = run && this.px > t.at + .2; if (t.kind === 'little') { if (!passed) R.add('tower', 0, 0, t.at, LITTLE / up, LITTLE * up, LITTLE / up); } if (t.kind === 'lock') R.add('lock', -1.15, 0, t.at, 1.3 / up, 1.3 * up, 1.3); if (t.kind === 'glass') R.add('glass', -.75, 0, t.at, 1.5 / up, 1.5 * up, 1.5); if (t.kind === 'ramp') { const s = L.steps?.find(q => q.at === t.at); R.add('ramp', 0, 0, t.at, 3.2, (s ? s.h : 1.4) * up, 1.1); } if (!run) R.add('flat', 0, .012, t.at, 1.02, .01, 1.02, 0, .95, .78, .34); }
@@ -246,10 +238,10 @@ function tick(dt, draw = true) {
   T += dt; for (const k of ['x', 'eye', 'z', 'lk', 'wide', 'horizon']) if (!(k === 'z' && room === see)) cam[k].step(dt);
   markup = ''; tagN = 0; R.begin(); room.frame(dt); if (draw) R.draw(view(), { time: T, week: room === plaza ? 0 : 7, rest: calm.matches || T - touched > 20 }); if (marks.innerHTML !== markup) marks.innerHTML = markup; for (let i = tagN; i < tagPool.length; i++) tagPool[i].hidden = true;
 }
-function sorry() { const p = document.createElement('p'); p.id = 'sorry'; p.innerHTML = 'This browser can’t draw in 3D. Try another one, or <a href="how.html">see how it works in pictures</a>.'; document.body.append(p); document.body.classList.add('ready'); }
+function sorry() { const p = document.createElement('p'); p.id = 'sorry'; p.innerHTML = 'This browser can’t draw in 3D. Try another one, or <a href="made.html">see how it works in pictures</a>.'; document.body.append(p); document.body.classList.add('ready'); }
 try {
-  R = new Renderer(stage); build(R); size(); route(true); plaza.load(); $('#retry').onclick = () => plaza.load(); document.body.classList.add('ready');
+  R = new Renderer(stage); build(R); ({ piazza, person, tower, stall } = street(R)); size(); route(true); plaza.load(); $('#retry').onclick = () => plaza.load(); document.body.classList.add('ready');
   if (new URLSearchParams(location.search).has('step')) window.lab = { R, tick, rescue, plaza, see, lens, cam, view, project, get W() { return W; }, get H() { return H; } }; // for tests: move time by hand
-  else { let last = performance.now(); const loop = now => { const ms = now - last; last = now; if (!document.hidden) { tick(Math.min(.05, ms / 1000)); if (ms > 34 && ms < 200) slow++; else slow = Math.max(0, slow - .5); if (slow > 45 && scale > .5) { scale *= .75; slow = 0; size(); } } requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+  else { let last = performance.now(); const loop = now => { const ms = now - last; last = now; if (!document.hidden) { tick(Math.min(.05, ms / 1000)); if (ms > 21 && ms < 200) slow++; else slow = Math.max(0, slow - .5); if (slow > 45 && scale > (ms > 40 ? .45 : .7)) { scale *= .75; slow = 0; size(); } } requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
   stage.addEventListener('webglcontextlost', e => { e.preventDefault(); }); stage.addEventListener('webglcontextrestored', () => location.reload());
 } catch (e) { console.error(e); sorry(); }

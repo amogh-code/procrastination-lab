@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>What you do. Procrastination Lab</title>
+<meta name="description" content="Walk down a street and watch the distraction outgrow the thing you want. Then fix it.">
+<meta property="og:title" content="What you do. Procrastination Lab"><meta property="og:description" content="Walk down a street and watch the distraction outgrow the thing you want. Then fix it."><meta property="og:image" content="https://amogh-code.github.io/procrastination-lab/pictures/pull.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f1ece6">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/forum-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="pages.css">
+</head>
+<body class="product">
+<nav class="doors" aria-label="Pages"><a href="./">Home</a><a href="product.html" aria-current=page><span>What you do</span><i>What</i></a><a href="about.html">Why</a><a href="made.html"><span>How it’s made</span><i>How</i></a><a class="in" href="play.html" data-go>Start</a></nav>
+<main>
+  <section class="live walk">
+    <canvas id="walk" data-busy aria-hidden="true"></canvas><svg id="marks" aria-hidden="true"></svg>
+    <h1>You mean to do it. Then tonight gets in the way.</h1>
+    <div class="ride"><p id="verdict" aria-live="polite">The tower is next month. The stall is tonight.</p><label><span>Walk closer</span><input id="x" type="range" min="0" max="8.3" step="0.01" value="0" aria-label="Walk closer to the stall"></label></div>
+  </section>
+  <section class="steps">
+    <h2>You pull, you watch, you fix it</h2>
+    <ol>
+      <li><picture><source media="(max-width:820px)" srcset="shots/pull-p.webp"><img src="shots/pull.webp" alt="The tower pulled close, with the stall beside it" width="1200" height="750" loading="lazy"></picture><b>Pull the tower closer</b></li>
+      <li><picture><source media="(max-width:820px)" srcset="shots/caught-p.webp"><img src="shots/caught.webp" alt="A walker caught at the market stall" width="1200" height="750" loading="lazy"></picture><b>Watch the stall win</b></li>
+      <li><picture><source media="(max-width:820px)" srcset="shots/made-it-p.webp"><img src="shots/made-it.webp" alt="Ginevra has reached the tower as coins fall" width="1200" height="750" loading="lazy"></picture><b>Get them there in time</b></li>
+    </ol>
+  </section>
+  <section class="rooms">
+    <h2>Five stops on one street</h2>
+    <ul class="rail" tabindex="0" aria-label="The five stops">
+      <li><a href="play.html#see"><span class="arch"><img src="shots/stop-pull.webp" alt="" width="720" height="790" loading="lazy"></span><b>Pull</b><span>Change how far away it feels</span></a></li>
+      <li><a href="play.html#lens"><span class="arch"><img src="shots/stop-lens.webp" alt="" width="720" height="790" loading="lazy"></span><b>Lens</b><span>Ten choices find your own</span></a></li>
+      <li><a href="play.html#rescue"><span class="arch"><img src="shots/stop-rescue.webp" alt="" width="720" height="790" loading="lazy"></span><b>Rescue</b><span>Eight people, eight puzzles</span></a></li>
+      <li><a href="play.html#crowd"><span class="arch"><img src="shots/stop-crowd.webp" alt="" width="720" height="790" loading="lazy"></span><b>Crowd</b><span>Give 1,000 people a deadline</span></a></li>
+      <li><a href="play.html#end"><span class="arch"><img src="shots/stop-end.webp" alt="" width="720" height="790" loading="lazy"></span><b>End</b><span>Keep a picture of your lens</span></a></li>
+    </ul>
+  </section>
+  <section class="keep">
+    <img src="shots/my-lens.webp" alt="A saved picture. How I see next month: 54% of its real height" width="640" height="800" loading="lazy">
+    <div><h2>You leave with your own view of next month</h2><p>This one belongs to a test run. Yours will look different.</p><a class="btn" href="play.html" data-touch>Start</a></div>
+  </section>
+</main>
+<script src="js/nav.js" defer></script>
+<script type="module" src="js/product.js"></script>
+<script src="https://amogh-code.github.io/signature.js" defer></script>
+</body>
+</html>

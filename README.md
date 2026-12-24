@@ -8,7 +8,7 @@ A 3D piazza where you can see why people put things off. The tower is the thing 
 
 Built by Amogh Sai Krishnan. [All my cool projects](https://amogh-code.github.io/)
 
-The start page is `index.html`, the piazza is `play.html`, and `how.html` shows the method, the sources and what isn't proven.
+`index.html` is Home, `product.html` what you do, `about.html` why and what it can't do, `made.html` how it's made, and `play.html` the piazza itself. `tools/pictures.mjs` plays the piazza and takes the screenshots.
 
 ## The idea
 
