@@ -1,6 +1,9 @@
 {
   "title": "Procrastination Lab",
   "words": "Why later",
+  "line": "Walk around a 3D piazza and see why people put things off.",
+  "section": "mind",
+  "wow": 2,
   "pictures": [
     {
       "src": "pictures/pull.jpg",
