@@ -1,8 +1,8 @@
 // The problem, as something you touch: walk towards the stall and watch it outgrow the tower
-import { scene, Spring } from './scene.js?v=6';
-import { project } from './gl.js?v=6';
-import { looks } from './model.js?v=6';
-import { RED } from './street.js?v=6';
+import { scene, Spring } from './scene.js?v=7';
+import { project } from './gl.js?v=7';
+import { looks } from './model.js?v=7';
+import { RED } from './street.js?v=7';
 const $ = s => document.querySelector(s), knob = $('#x'), canvas = $('#walk'), say = $('#verdict'), marks = $('#marks');
 const K = .3, TOWER = 24, STALL = 9, HIGH = 3.6, x = new Spring(0, 70, 15); let old = '', touched = false, live;
 const word = s => { if (s !== old) { old = s; say.textContent = s; } };

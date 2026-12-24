@@ -1,5 +1,5 @@
 // The street every page shares: palaces, trees, and the few things you meet on it
-import { rng } from './model.js?v=6';
+import { rng } from './model.js?v=7';
 
 export const palaces = []; { const u = rng(11); for (const s of [-1, 1]) for (let z = -46; z < 170;) { const d = 6 + Math.floor(u() * 3) * 2, h = 6.1 + Math.floor(u() * 3) * 2.5; palaces.push([s, z + d / 2, d, h, Math.floor(u() * 4)]); z += d + (u() < .3 ? 3 : 0); } }
 export const cypress = []; { const u = rng(5); for (const s of [-1, 1]) for (let z = 4; z < 150; z += 9 + u() * 9) cypress.push([s, z, 3.4 + u() * 2]); }

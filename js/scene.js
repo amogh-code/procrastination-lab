@@ -1,7 +1,7 @@
 // A live piece of the street on any page. It paints only while you can see it.
-import { Renderer } from './gl.js?v=6';
-import { build } from './shapes.js?v=6';
-import { street, SUN } from './street.js?v=6';
+import { Renderer } from './gl.js?v=7';
+import { build } from './shapes.js?v=7';
+import { street, SUN } from './street.js?v=7';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export class Spring { constructor(x, s = 90, d = 14) { this.x = this.to = x; this.v = 0; this.s = s; this.d = d; } step(dt) { if (calm.matches) { this.x = this.to; this.v = 0; return this.x; } for (let i = 0; i < 4; i++) { this.v += ((this.to - this.x) * this.s - this.v * this.d) * dt / 4; this.x += this.v * dt / 4; } return this.x; } }
